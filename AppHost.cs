@@ -63,6 +63,9 @@ public sealed class AppHost : IDisposable, IPenHost
     private string? _penNotice;
     // 切り替えの失敗の案内（SwitchPenTarget の中だけ。直後の再確認の破棄の案内を 2 行目に続ける。コードレビュー R2）。
     private string? _penSwitchFailNotice;
+    // 右クリックのメニューで切り替えた書き込み先（V1.8.1。SPEC §36.7）。アプリの終了まで次の開始でも使う。保存しない。
+    // 設定の書き込み先を変えて適用したら捨てる。
+    private DisplayDescriptor? _penSwitchedTarget;
     private bool _masterWasEnabled;
     /// <summary>起動時の Windows の表示言語（「Windows の表示言語に合わせる」の判定に使う）。</summary>
     private readonly CultureInfo _windowsUiCulture;
@@ -219,7 +222,7 @@ public sealed class AppHost : IDisposable, IPenHost
             ShowPenGuide(nameof(PenTargetStatus.Unknown), Strings.PenGuideUnknown, fromHotkey);
             return;
         }
-        var result = PenTargetResolver.Resolve(_settings.Pen, snapshot);
+        var result = PenTargetResolver.ResolveForStart(_settings.Pen, _penSwitchedTarget, snapshot);
         if (result.Display is not { } target || !result.IsResolved || _overlays.OverlayFor(target.DeviceName, target.Bounds) is null)
         {
             var status = result.IsResolved ? PenTargetStatus.Unknown : result.Status; // 窓の作り直しが追いついていない
@@ -268,7 +271,7 @@ public sealed class AppHost : IDisposable, IPenHost
     private void ClearPenGuideIfResolved(DisplaySnapshot snapshot)
     {
         if (_penGuide is null || _penGuide == Strings.PenGuideSettingsOpen || _monitors is null || _overlays is null) return;
-        var result = PenTargetResolver.Resolve(_settings.Pen, snapshot);
+        var result = PenTargetResolver.ResolveForStart(_settings.Pen, _penSwitchedTarget, snapshot);
         if (result.Display is not { } target || !result.IsResolved || _overlays.OverlayFor(target.DeviceName, target.Bounds) is null) return;
         if (_pen?.IsPending == true) return; // 描線の判定待ちの間は開始できない
         _penGuide = null;
@@ -326,6 +329,8 @@ public sealed class AppHost : IDisposable, IPenHost
         switch (result)
         {
             case PenSwitchResult.Ok:
+                _penSwitchedTarget = chosen; // 次の開始でもこの画面を使う（V1.8.1）
+                TestTrace.Write("pen-switched-target", chosen.DeviceName);
                 _penNotice = null;
                 RefreshUi();
                 UpdateRing(trace: true); // マウスを止めたままでもリングを今の所有者で判定し直す（設計レビュー D8）
@@ -432,7 +437,11 @@ public sealed class AppHost : IDisposable, IPenHost
         {
             var targetChanged = !penBefore.SameTargetAs(newSettings.Pen);
             _pen.ApplySettings(penBefore, newSettings.Pen, targetChanged ? _monitors.QuerySnapshot() : _monitors.Snapshot);
-            if (targetChanged) _penGuide = null; // 次の開始で改めて判定する
+            if (targetChanged)
+            {
+                _penGuide = null; // 次の開始で改めて判定する
+                _penSwitchedTarget = null; // 設定で選び直した書き込み先を優先する（V1.8.1）
+            }
         }
 
         _batch = true;

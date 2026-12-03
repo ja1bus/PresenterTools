@@ -226,6 +226,25 @@ public sealed class PenSwitchTests
     private static DisplaySnapshot Snap(params DisplayDescriptor[] d) => PenTargetResolverTests.Snap(d);
     private static PenOwner OwnerOf(DisplayDescriptor d) => PenOwner.From(d, 1);
 
+    // V1.8.1: 切り替えた画面は、ペンを終えて再び開始しても使う（設定の書き込み先は A のまま）。
+    [Fact]
+    public void ResolveForStart_prefers_the_switched_display_until_it_is_gone()
+    {
+        var saved = new PenSettings { TargetDevicePath = A.DeviceKey, TargetDeviceName = A.DeviceName, TargetLabel = "A" };
+        Assert.Same(A, PenTargetResolver.ResolveForStart(saved, null, Snap(A, B)).Display);
+        Assert.Same(B, PenTargetResolver.ResolveForStart(saved, B, Snap(A, B)).Display);
+        // 配置が変わっていても同じ識別の画面を使う（今回の列挙の記述）
+        var movedB = B with { Bounds = new RectInt(-1920, 0, 1920, 1080) };
+        Assert.Same(movedB, PenTargetResolver.ResolveForStart(saved, B, Snap(A, movedB)).Display);
+        // 未接続・重複なら設定の画面
+        Assert.Same(A, PenTargetResolver.ResolveForStart(saved, B, Snap(A)).Display);
+        Assert.Same(A, PenTargetResolver.ResolveForStart(saved, B, Snap(A, B, B)).Display);
+        // 情報を取得できなければ設定の画面へ落とさない
+        Assert.Equal(PenTargetStatus.Unknown, PenTargetResolver.ResolveForStart(saved, B, Snap(A, PenTargetResolverTests.Failed(D2, 1920))).Status);
+        // 設定が未指定（自動）でも切り替えた画面を使う
+        Assert.Same(B, PenTargetResolver.ResolveForStart(new PenSettings(), B, Snap(A, B)).Display);
+    }
+
     [Fact]
     public void FindCurrent_uses_the_new_description_and_reports_each_failure()
     {

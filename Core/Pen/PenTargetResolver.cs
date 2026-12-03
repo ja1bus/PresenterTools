@@ -96,6 +96,19 @@ public static class PenTargetResolver
     }
 
     /// <summary>
+    /// 開始時の書き込み先（V1.8.1。SPEC §36.7）。右クリックのメニューで切り替えた画面 <paramref name="switched"/> があれば、
+    /// アプリの終了までそれを優先する。その画面が見つからない・識別が重複するときは設定から決める（切り替えた画面は覚えたまま）。
+    /// 情報を取得できないときは、設定の画面へ落とさず Unknown を返す。
+    /// </summary>
+    public static PenTargetResult ResolveForStart(PenSettings saved, DisplayDescriptor? switched, DisplaySnapshot snapshot)
+    {
+        if (switched is null) return Resolve(saved, snapshot);
+        var found = FindCurrent(switched, snapshot);
+        if (found.IsResolved || found.Status == PenTargetStatus.Unknown) return found;
+        return Resolve(saved, snapshot);
+    }
+
+    /// <summary>
     /// 未指定で複数台のとき（2026-11-27 の利用者の要望）。内蔵ディスプレイが 1 台ならそれ、なければメイン ディスプレイを使う。
     /// 識別できない画面があると内蔵かどうかを判定できないため、内蔵が見つからない限り Unknown とする。
     /// </summary>

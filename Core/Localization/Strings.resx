@@ -198,11 +198,23 @@ Open this address in your browser:
   <!-- 設定画面: Magnifier -->
   <data name="SetMagEnable" xml:space="preserve"><value>Show Magnifier (always OFF at startup)</value></data>
   <data name="SetZoom" xml:space="preserve"><value>Zoom</value></data>
-  <data name="SetMagWidth" xml:space="preserve"><value>Window width (px)</value></data>
-  <data name="SetMagHeight" xml:space="preserve"><value>Window height (px)</value></data>
   <data name="SetMagX1" xml:space="preserve"><value>XButton1 (Back) turns it ON/OFF</value></data>
   <data name="SetMagX2" xml:space="preserve"><value>XButton2 (Forward) turns it ON/OFF</value></data>
   <data name="SetMagHelp" xml:space="preserve"><value>The magnifier follows the cursor and is placed where it does not cover the area around the cursor.</value></data>
+  <data name="PanelMagZoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="PanelMagSize" xml:space="preserve"><value>Size</value></data>
+  <data name="PanelZoomOutToolTip" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="PanelZoomInToolTip" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="PanelSizeDownToolTip" xml:space="preserve"><value>Make the magnifier smaller</value></data>
+  <data name="PanelSizeUpToolTip" xml:space="preserve"><value>Make the magnifier larger</value></data>
+  <data name="SetMagRatio" xml:space="preserve"><value>Aspect ratio</value></data>
+  <data name="SetMagRatioDefault" xml:space="preserve"><value>16:10 (default)</value></data>
+  <data name="SetMagRatioWide" xml:space="preserve"><value>2:1 (wide)</value></data>
+  <data name="SetMagRatioOtherFormat" xml:space="preserve"><value>Other ({0} × {1})</value></data>
+  <data name="SetMagSize" xml:space="preserve"><value>Size</value></data>
+  <data name="SetMagSizeFormat" xml:space="preserve"><value>{0} × {1}</value></data>
+  <data name="SetMagPreview" xml:space="preserve"><value>Preview</value></data>
+  <data name="SetMagPreviewToolTip" xml:space="preserve"><value>Show the magnifier to check changes as you make them</value></data>
 
   <!-- 設定画面: Key Display -->
   <data name="SetKeyWarning" xml:space="preserve"><value>While ON, what you type is shown on the screen. Turn it OFF before typing anything that is not hidden automatically.</value></data>

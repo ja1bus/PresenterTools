@@ -43,6 +43,8 @@ public partial class SettingsWindow : Window
         // 重複は他の欄にも関係するので、1 つの欄が変わったらすべての欄の状態を見直す。
         foreach (var entry in _draft.Hotkeys.All) entry.StatusSource = _ => RefreshStatuses();
         InitializeComponent();
+        foreach (var zoom in SettingsNormalizer.ZoomPercents)
+            MagZoomBox.Items.Add(new ComboBoxItem { Content = $"{zoom}%", Tag = zoom });
         DataContext = _draft;
         VersionText.Text = string.Format(Strings.AboutVersionFormat, AppVersion);
         ManualLink.ToolTip = AppLinks.Manual(System.Globalization.CultureInfo.CurrentUICulture);
@@ -52,6 +54,7 @@ public partial class SettingsWindow : Window
         KeyPreview.ApplySettings(_draft.Settings.KeyDisplay);
         PenPreview.ApplySettings(_draft.Settings.Pen);
         RebuildPenTargets();
+        RebuildMagnifierSize();
         UpdateDependentControls(_draft.Settings);
         UpdatePending();
         _host.Hotkeys.RegistrationsChanged += OnRegistrationsChanged;
@@ -71,6 +74,7 @@ public partial class SettingsWindow : Window
             _draft.PropertyChanged -= OnDraftChanged;
             // ［キャンセル］・×・Esc で閉じた場合もプレビューを確定済みの見た目に戻す（確定後なら同じ見た目のまま）。
             _host.RestoreAppearance();
+            _host.PreviewMagnifier(null); // 拡大窓のプレビューも終える（V1.9.0。M5）
             _host.Hotkeys.RegistrationsChanged -= OnRegistrationsChanged;
             _host.State.Changed -= OnStateChanged;
             // 入力中のまま閉じた場合も一時解除を戻す。
@@ -106,8 +110,141 @@ public partial class SettingsWindow : Window
     private void OnDraftChanged(object? sender, PropertyChangedEventArgs e)
     {
         // 開いたときの値・既定値・読み込み・適用で設定が差し替わったら、書き込み先の選択も読み直す。
-        if (e.PropertyName == nameof(SettingsDraft.Settings)) RebuildPenTargets();
+        if (e.PropertyName == nameof(SettingsDraft.Settings))
+        {
+            RebuildPenTargets();
+            RebuildMagnifierSize();
+        }
         SchedulePreview();
+    }
+
+    // ---- Magnifier の縦横比・大きさ・プレビュー（V1.9.0。docs/archive/design-1.9.0.md M3・M5） ----
+
+    /// <summary>縦横比の一覧の 1 項目。「その他」は開いた（差し替わった）ときの寸法を持ち、選び直すとその寸法に戻す。</summary>
+    private sealed record MagRatioItem(string Label, double Value, MagnifierSize? Other)
+    {
+        public override string ToString() => Label;
+    }
+
+    private bool _magUpdating;
+    private IReadOnlyList<MagnifierSize> _magSteps = [];
+
+    private static int RoundDip(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
+
+    private static string RatioLabel(MagnifierRatio r) =>
+        r == MagnifierSteps.Wide16x10 ? Strings.SetMagRatioDefault
+        : r == MagnifierSteps.Wide2x1 ? Strings.SetMagRatioWide
+        : r.Key;
+
+    /// <summary>設定が差し替わったとき（開く・既定値・開いたときの値・読み込み・適用）に、縦横比・スライダーを幅・高さから作り直す。</summary>
+    private void RebuildMagnifierSize()
+    {
+        var m = _draft.Settings.Magnifier;
+        var items = MagnifierSteps.Ratios.Select(r => new MagRatioItem(RatioLabel(r), r.Value, null)).ToList();
+        var match = MagnifierSteps.MatchRatio(m.Width, m.Height);
+        MagRatioItem selected;
+        if (match is null)
+        {
+            selected = new(string.Format(Strings.SetMagRatioOtherFormat, RoundDip(m.Width), RoundDip(m.Height)),
+                m.Width / m.Height, new MagnifierSize(m.Width, m.Height));
+            items.Add(selected);
+        }
+        else selected = items.First(i => i.Value == match.Value);
+
+        _magUpdating = true;
+        try
+        {
+            MagRatioBox.ItemsSource = items;
+            MagRatioBox.SelectedItem = selected;
+            SyncMagSizeSlider(selected.Value);
+        }
+        finally
+        {
+            _magUpdating = false;
+        }
+        UpdateMagSizeText();
+    }
+
+    /// <summary>スライダーをその比の段に合わせ、今の幅に最も近い段を指す（値は変えない）。段が無ければ操作できなくする（D2）。</summary>
+    private void SyncMagSizeSlider(double ratio)
+    {
+        _magSteps = MagnifierSteps.StepsFor(ratio);
+        MagSize.Maximum = Math.Max(0, _magSteps.Count - 1);
+        MagSize.Value = Math.Max(0, MagnifierSteps.NearestIndex(_magSteps, _draft.Settings.Magnifier.Width));
+        MagSize.IsEnabled = _magSteps.Count > 0;
+    }
+
+    private void UpdateMagSizeText()
+    {
+        var m = _draft.Settings.Magnifier;
+        MagSizeText.Text = string.Format(Strings.SetMagSizeFormat, RoundDip(m.Width), RoundDip(m.Height));
+    }
+
+    private void OnMagRatioChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_magUpdating || MagRatioBox.SelectedItem is not MagRatioItem item) return;
+        var m = _draft.Settings.Magnifier;
+        _magUpdating = true;
+        try
+        {
+            if (item.Other is { } other)
+            {
+                m.Width = other.Width;
+                m.Height = other.Height;
+                SyncMagSizeSlider(item.Value);
+            }
+            else
+            {
+                SyncMagSizeSlider(item.Value);
+                if (_magSteps.Count > 0)
+                {
+                    var step = _magSteps[(int)MagSize.Value];
+                    m.Width = step.Width;
+                    m.Height = step.Height;
+                }
+            }
+        }
+        finally
+        {
+            _magUpdating = false;
+        }
+        UpdateMagSizeText();
+        SchedulePreview();
+    }
+
+    private void OnMagSizeChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_magUpdating || _magSteps.Count == 0) return;
+        var index = Math.Clamp(RoundDip(MagSize.Value), 0, _magSteps.Count - 1);
+        var m = _draft.Settings.Magnifier;
+        m.Width = _magSteps[index].Width;
+        m.Height = _magSteps[index].Height;
+        UpdateMagSizeText();
+    }
+
+    private void OnMagPreviewChanged(object sender, RoutedEventArgs e)
+    {
+        if (MagPreviewToggle.IsChecked == true) UpdateMagnifierPreview();
+        else _host.PreviewMagnifier(null);
+    }
+
+    /// <summary>プレビュー中なら編集中の倍率・大きさを拡大窓へ渡す。Magnifier 以外のタブへ移ったら終える（M5、設計レビュー D6）。</summary>
+    private void UpdateMagnifierPreview()
+    {
+        if (_closed || MagPreviewToggle.IsChecked != true) return;
+        if (Tabs.SelectedItem != MagnifierTab)
+        {
+            MagPreviewToggle.IsChecked = false; // Unchecked で PreviewMagnifier(null)
+            return;
+        }
+        var m = _draft.Settings.Magnifier;
+        _host.PreviewMagnifier(new MagnifierSettings
+        {
+            ZoomPercent = m.ZoomPercent,
+            Width = m.Width,
+            Height = m.Height,
+            MouseButton = m.MouseButton,
+        });
     }
 
     // ---- 画面ペンの書き込み先（V1.7.0。docs/archive/design-1.7.0.md D9） ----
@@ -190,6 +327,12 @@ public partial class SettingsWindow : Window
     private void OnStateChanged(object? sender, StateChangedEventArgs e) => SchedulePreview();
 
     /// <summary>
+    /// 操作パネルで確定済みの設定（倍率・大きさ・ピン留め）が変わり、保存を終えた後に呼ぶ（コードレビュー R1）。
+    /// 編集中の値は変えず、未適用の変更の表示と［適用］の有効・無効を見直す。
+    /// </summary>
+    public void OnHostSettingsChanged() => SchedulePreview();
+
+    /// <summary>
     /// 見た目のプレビューを予約する。入力イベントの時点ではバインドの書き戻しが済んでいない場合があるため、
     /// 書き戻しの後（Background 優先度）にまとめて 1 回反映する。未適用の変更の表示・連動する欄もここで見直す。
     /// </summary>
@@ -203,6 +346,7 @@ public partial class SettingsWindow : Window
             if (_closed) return;
             var pending = _draft.Build(_host.Settings, _host.State.MagnifierEnabled, _host.State.KeyDisplayMode).Settings;
             _host.PreviewAppearance(pending);
+            UpdateMagnifierPreview();
             LaserPreview.ApplySettings(_draft.Settings.Laser);
             KeyPreview.ApplySettings(_draft.Settings.KeyDisplay);
             PenPreview.ApplySettings(_draft.Settings.Pen);

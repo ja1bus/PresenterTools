@@ -197,11 +197,23 @@
   <!-- 設定画面: Magnifier -->
   <data name="SetMagEnable" xml:space="preserve"><value>Magnifier を表示する（起動時は常に OFF）</value></data>
   <data name="SetZoom" xml:space="preserve"><value>拡大率</value></data>
-  <data name="SetMagWidth" xml:space="preserve"><value>拡大窓の幅 (px)</value></data>
-  <data name="SetMagHeight" xml:space="preserve"><value>拡大窓の高さ (px)</value></data>
   <data name="SetMagX1" xml:space="preserve"><value>XButton1（戻る）で ON/OFF</value></data>
   <data name="SetMagX2" xml:space="preserve"><value>XButton2（進む）で ON/OFF</value></data>
   <data name="SetMagHelp" xml:space="preserve"><value>拡大窓はカーソルに追従し、カーソルの周辺を隠さない位置に表示します。</value></data>
+  <data name="PanelMagZoom" xml:space="preserve"><value>倍率</value></data>
+  <data name="PanelMagSize" xml:space="preserve"><value>大きさ</value></data>
+  <data name="PanelZoomOutToolTip" xml:space="preserve"><value>倍率を下げる</value></data>
+  <data name="PanelZoomInToolTip" xml:space="preserve"><value>倍率を上げる</value></data>
+  <data name="PanelSizeDownToolTip" xml:space="preserve"><value>拡大窓を小さくする</value></data>
+  <data name="PanelSizeUpToolTip" xml:space="preserve"><value>拡大窓を大きくする</value></data>
+  <data name="SetMagRatio" xml:space="preserve"><value>縦横比</value></data>
+  <data name="SetMagRatioDefault" xml:space="preserve"><value>16:10（標準）</value></data>
+  <data name="SetMagRatioWide" xml:space="preserve"><value>2:1（横長）</value></data>
+  <data name="SetMagRatioOtherFormat" xml:space="preserve"><value>その他（{0} × {1}）</value></data>
+  <data name="SetMagSize" xml:space="preserve"><value>大きさ</value></data>
+  <data name="SetMagSizeFormat" xml:space="preserve"><value>{0} × {1}</value></data>
+  <data name="SetMagPreview" xml:space="preserve"><value>プレビュー</value></data>
+  <data name="SetMagPreviewToolTip" xml:space="preserve"><value>拡大窓を出して、変更をその場で確かめます</value></data>
 
   <!-- 設定画面: Key Display -->
   <data name="SetKeyWarning" xml:space="preserve"><value>ON の間は、入力した文字が画面に表示されます。

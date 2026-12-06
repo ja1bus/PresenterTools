@@ -27,7 +27,7 @@ public static class SettingsNormalizer
     public const double MinPanelWidth = 220, MaxPanelWidth = 2000;
     public const double MinPanelHeight = 260, MaxPanelHeight = 2000;
 
-    public static readonly IReadOnlyList<int> ZoomPercents = [200, 300, 400];
+    public static readonly IReadOnlyList<int> ZoomPercents = [200, 250, 300, 350, 400];
 
     public static IReadOnlyList<string> Normalize(AppSettings s)
     {

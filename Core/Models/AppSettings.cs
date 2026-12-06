@@ -142,7 +142,7 @@ public sealed class LaserSettings
 
 public sealed class MagnifierSettings
 {
-    /// <summary>200 / 300 / 400。</summary>
+    /// <summary>200 / 250 / 300 / 350 / 400（250・350 は V1.9.0 で追加）。</summary>
     public int ZoomPercent { get; set; } = 300;
     /// <summary>拡大窓の幅（DIP）。</summary>
     public double Width { get; set; } = 480;

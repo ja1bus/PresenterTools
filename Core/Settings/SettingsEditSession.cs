@@ -170,10 +170,18 @@ public sealed class SettingsEditSession
     /// <summary>ペンの書き込み先の組（docs/archive/design-1.7.0.md D3・D9）。1 項目でも反映するときは組ごと反映し、混ざらないようにする。</summary>
     private static readonly string[] PenTargetKeys = ["targetDevicePath", "targetDeviceName", "targetLabel", "targetReselect"];
 
+    /// <summary>
+    /// 拡大窓の寸法の組（docs/archive/design-1.9.0.md M3、設計レビュー D3）。設定画面で縦横比・大きさを変えたときは
+    /// 幅・高さを組で反映し、操作パネルで変えた片方だけが残って比が崩れないようにする。
+    /// </summary>
+    private static readonly string[] MagnifierSizeKeys = ["width", "height"];
+
     private void Merge(JsonObject baseline, JsonObject draft, JsonObject result, string path)
     {
         var penTarget = path == "pen" && PenTargetKeys.Any(k =>
             _forced.Contains("pen." + k) || !JsonNode.DeepEquals(baseline[k], draft[k]));
+        var magnifierSize = path == "magnifier" && MagnifierSizeKeys.Any(k =>
+            _forced.Contains("magnifier." + k) || !JsonNode.DeepEquals(baseline[k], draft[k]));
         foreach (var (key, value) in draft)
         {
             if (path.Length == 0 && key is "controlPanel" or "schemaVersion") continue;
@@ -181,6 +189,11 @@ public sealed class SettingsEditSession
             if (path == "pen" && PenTargetKeys.Contains(key))
             {
                 if (penTarget) result[key] = value?.DeepClone();
+                continue;
+            }
+            if (path == "magnifier" && MagnifierSizeKeys.Contains(key))
+            {
+                if (magnifierSize) result[key] = value?.DeepClone();
                 continue;
             }
             if (value is JsonObject child)

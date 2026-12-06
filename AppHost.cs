@@ -42,6 +42,8 @@ public sealed class AppHost : IDisposable, IPenHost
     private MonitorService? _monitors;
     private OverlayManager? _overlays;
     private MagnifierController? _magnifier;
+    /// <summary>設定画面のプレビュー中の拡大窓の設定（V1.9.0。docs/archive/design-1.9.0.md M5）。保存しない。</summary>
+    private MagnifierSettings? _magnifierPreview;
     private LowLevelInputHook? _hook;
     private GlobalHotkeyService? _hotkeys;
     private TrayService? _tray;
@@ -396,6 +398,7 @@ public sealed class AppHost : IDisposable, IPenHost
         _settings.General.AlwaysOnTop = on;
         RefreshUi();
         SaveSettings();
+        _settingsWindow?.OnHostSettingsChanged();
     }
 
     public void SetMagnifierZoom(int zoomPercent)
@@ -405,6 +408,37 @@ public sealed class AppHost : IDisposable, IPenHost
         _magnifier?.ApplySettings(_settings.Magnifier);
         RefreshUi();
         SaveSettings();
+        _settingsWindow?.OnHostSettingsChanged(); // 開いている設定画面の［適用］を見直す（コードレビュー R1）
+    }
+
+    /// <summary>操作パネルの大きさの［−］［＋］（V1.9.0。docs/archive/design-1.9.0.md M4）。表示中の拡大窓は次のフレームで反映する。</summary>
+    public void SetMagnifierSize(double width, double height)
+    {
+        _settings.Magnifier.Width = Math.Clamp(width, SettingsNormalizer.MinMagnifierWidth, SettingsNormalizer.MaxMagnifierWidth);
+        _settings.Magnifier.Height = Math.Clamp(height, SettingsNormalizer.MinMagnifierHeight, SettingsNormalizer.MaxMagnifierHeight);
+        _magnifier?.ApplySettings(_settings.Magnifier);
+        RefreshUi();
+        SaveSettings();
+        _settingsWindow?.OnHostSettingsChanged(); // 開いている設定画面の［適用］を見直す（コードレビュー R1）
+    }
+
+    /// <summary>
+    /// 設定画面の［プレビュー］（V1.9.0。docs/archive/design-1.9.0.md M5）。null 以外の間は Master・Magnifier が OFF でも
+    /// 拡大窓を出し、渡した（編集中の）倍率・大きさで表示する。null で終え、確定済みの状態に戻す。保存しない。
+    /// </summary>
+    public void PreviewMagnifier(MagnifierSettings? preview)
+    {
+        if (IsExiting || _magnifier is null) return;
+        _magnifierPreview = preview;
+        _magnifier.SetPreview(preview);
+        UpdateMagnifierVisibility();
+    }
+
+    private void UpdateMagnifierVisibility()
+    {
+        if (_magnifier is null) return;
+        if (_state.IsMagnifierVisible || _magnifierPreview is not null) _magnifier.Start();
+        else _magnifier.Stop();
     }
 
     /// <summary>
@@ -637,8 +671,7 @@ public sealed class AppHost : IDisposable, IPenHost
         UpdateRing(trace: false);
         if (!_state.IsClickEffectVisible) _overlays.HideHold();
 
-        if (_state.IsMagnifierVisible) _magnifier.Start();
-        else _magnifier.Stop();
+        UpdateMagnifierVisibility();
 
         UpdateHooks();
         UpdatePasswordGate();

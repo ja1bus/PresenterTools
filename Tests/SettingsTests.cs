@@ -125,7 +125,7 @@ public sealed class SettingsTests : IDisposable
           "cursorHighlight": { "color": "yellow", "opacity": 5, "diameter": 1000, "thickness": -3 },
           "clickEffect": { "durationMs": 10 },
           "laser": { "trailSeconds": 99, "mouseButton": "XButton9" },
-          "magnifier": { "zoomPercent": 250, "mouseButton": "XButton1" },
+          "magnifier": { "zoomPercent": 225, "mouseButton": "XButton1" },
           "keyDisplay": { "toggleMode": "Off", "position": "Middle", "fontSize": "48" },
           "hotkeys": { "toggleMaster": "Ctrl+Nope", "laserHold": "A", "toggleMagnifier": "Ctrl+Shift+F1" },
           "controlPanel": { "left": 10 },

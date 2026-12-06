@@ -17,6 +17,9 @@ public sealed class MagnifierController : IDisposable
     private readonly ScreenCapture _capture = new();
     private MagnifierWindow? _window;
     private MagnifierSettings _settings = new();
+    /// <summary>設定画面のプレビュー中の設定（V1.9.0。docs/archive/design-1.9.0.md M5）。あればこちらで表示する。</summary>
+    private MagnifierSettings? _preview;
+    private MagnifierSettings Effective => _preview ?? _settings;
     private MagnifierQuadrant? _quadrant;
     /// <summary>拡大窓の今の位置（物理ピクセル）。窓を出していなければ null。</summary>
     private RectInt? _shownRect;
@@ -33,7 +36,19 @@ public sealed class MagnifierController : IDisposable
     public void ApplySettings(MagnifierSettings settings)
     {
         _settings = settings;
-        _window?.SetZoomLabel(settings.ZoomPercent);
+        Refresh();
+    }
+
+    /// <summary>プレビューの設定を差し替える（null で確定済みに戻す）。</summary>
+    public void SetPreview(MagnifierSettings? preview)
+    {
+        _preview = preview;
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        _window?.SetZoomLabel(Effective.ZoomPercent);
         if (IsRunning) UpdateFrame();
     }
 
@@ -41,7 +56,7 @@ public sealed class MagnifierController : IDisposable
     {
         if (IsRunning) return;
         _window ??= new MagnifierWindow();
-        _window.SetZoomLabel(_settings.ZoomPercent);
+        _window.SetZoomLabel(Effective.ZoomPercent);
         _quadrant = null;
         _shownRect = null;
         UpdateFrame(); // 表示前に位置と画像を決める
@@ -68,11 +83,12 @@ public sealed class MagnifierController : IDisposable
         if (_window is null || !GetCursorPos(out var pt)) return;
         var cursor = new PointInt(pt.X, pt.Y);
         var monitor = _monitors.FromPoint(cursor);
-        var zoom = _settings.ZoomPercent / 100.0;
+        var settings = Effective;
+        var zoom = settings.ZoomPercent / 100.0;
 
         var size = new SizeInt(
-            (int)Math.Round(_settings.Width * monitor.DpiScale),
-            (int)Math.Round(_settings.Height * monitor.DpiScale));
+            (int)Math.Round(settings.Width * monitor.DpiScale),
+            (int)Math.Round(settings.Height * monitor.DpiScale));
         var source = MagnifierLayout.ComputeSourceRect(cursor, size, zoom, monitor.Bounds);
         var rect = MagnifierLayout.ComputeWindowRect(size, source, monitor.WorkArea, _quadrant, out var quadrant);
         _quadrant = quadrant;

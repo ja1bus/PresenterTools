@@ -424,29 +424,31 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <CheckBox Grid.ColumnSpan="3" Content="{x:Static l:Strings.SetMagEnable}" IsChecked="{Binding MagnifierEnabled}" />
                         <TextBlock Grid.Row="1" Text="{x:Static l:Strings.SetZoom}" Style="{StaticResource Label}" />
-                        <ComboBox Grid.Row="1" Grid.Column="1" SelectedValuePath="Tag" SelectedValue="{Binding Settings.Magnifier.ZoomPercent}">
-                            <ComboBoxItem Content="200%"><ComboBoxItem.Tag><sys:Int32>200</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
-                            <ComboBoxItem Content="300%"><ComboBoxItem.Tag><sys:Int32>300</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
-                            <ComboBoxItem Content="400%"><ComboBoxItem.Tag><sys:Int32>400</sys:Int32></ComboBoxItem.Tag></ComboBoxItem>
-                        </ComboBox>
-                        <TextBlock Grid.Row="2" Text="{x:Static l:Strings.SetMagWidth}" Style="{StaticResource Label}" />
-                        <Slider Grid.Row="2" Grid.Column="1" x:Name="MagWidth" Minimum="200" Maximum="1200" TickFrequency="20" Value="{Binding Settings.Magnifier.Width}" />
-                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding Value, ElementName=MagWidth}" />
-                        <TextBlock Grid.Row="3" Text="{x:Static l:Strings.SetMagHeight}" Style="{StaticResource Label}" />
-                        <Slider Grid.Row="3" Grid.Column="1" x:Name="MagHeight" Minimum="120" Maximum="800" TickFrequency="20" Value="{Binding Settings.Magnifier.Height}" />
-                        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding Value, ElementName=MagHeight}" />
-                        <ContentControl Grid.Row="4" Grid.ColumnSpan="3" Margin="0,8,0,0" Content="{Binding Hotkeys.ToggleMagnifier}" ContentTemplate="{StaticResource HotkeyRow}" />
-                        <TextBlock Grid.Row="5" Text="{x:Static l:Strings.SetMouseButton}" Style="{StaticResource Label}" />
-                        <ComboBox Grid.Row="5" Grid.Column="1" x:Name="MagMouseBox" SelectedValuePath="Tag" SelectedValue="{Binding Settings.Magnifier.MouseButton}">
+                        <!-- 倍率の選択肢は SettingsNormalizer.ZoomPercents から作る（V1.9.0。docs/archive/design-1.9.0.md M2） -->
+                        <ComboBox Grid.Row="1" Grid.Column="1" x:Name="MagZoomBox" SelectedValuePath="Tag" SelectedValue="{Binding Settings.Magnifier.ZoomPercent}" />
+                        <!-- 縦横比と大きさ（V1.9.0。docs/archive/design-1.9.0.md M3）。幅・高さは縦横比と段から決め、コードで設定する -->
+                        <TextBlock Grid.Row="2" Text="{x:Static l:Strings.SetMagRatio}" Style="{StaticResource Label}" />
+                        <ComboBox Grid.Row="2" Grid.Column="1" x:Name="MagRatioBox" SelectionChanged="OnMagRatioChanged" />
+                        <TextBlock Grid.Row="3" Text="{x:Static l:Strings.SetMagSize}" Style="{StaticResource Label}" />
+                        <Slider Grid.Row="3" Grid.Column="1" x:Name="MagSize" Minimum="0" Maximum="14" TickFrequency="1" SmallChange="1" LargeChange="1"
+                                ValueChanged="OnMagSizeChanged" AutomationProperties.Name="{x:Static l:Strings.SetMagSize}" />
+                        <TextBlock Grid.Row="3" Grid.Column="2" x:Name="MagSizeText" Style="{StaticResource Value}" Width="90" />
+                        <!-- プレビュー（V1.9.0。M5）。保存しない -->
+                        <ToggleButton Grid.Row="4" Grid.Column="1" x:Name="MagPreviewToggle" HorizontalAlignment="Left" Margin="0,4" Padding="12,2"
+                                      Content="{x:Static l:Strings.SetMagPreview}" ToolTip="{x:Static l:Strings.SetMagPreviewToolTip}"
+                                      Checked="OnMagPreviewChanged" Unchecked="OnMagPreviewChanged" />
+                        <ContentControl Grid.Row="5" Grid.ColumnSpan="3" Margin="0,8,0,0" Content="{Binding Hotkeys.ToggleMagnifier}" ContentTemplate="{StaticResource HotkeyRow}" />
+                        <TextBlock Grid.Row="6" Text="{x:Static l:Strings.SetMouseButton}" Style="{StaticResource Label}" />
+                        <ComboBox Grid.Row="6" Grid.Column="1" x:Name="MagMouseBox" SelectedValuePath="Tag" SelectedValue="{Binding Settings.Magnifier.MouseButton}">
                             <ComboBoxItem Tag="{x:Static m:MouseTriggerButton.None}" Content="{x:Static l:Strings.SetMouseNone}" />
                             <ComboBoxItem Tag="{x:Static m:MouseTriggerButton.XButton1}" Content="{x:Static l:Strings.SetMagX1}" />
                             <ComboBoxItem Tag="{x:Static m:MouseTriggerButton.XButton2}" Content="{x:Static l:Strings.SetMagX2}" />
                         </ComboBox>
-                        <TextBlock Grid.Row="6" Grid.ColumnSpan="3" Style="{StaticResource Help}" Text="{x:Static l:Strings.SetMagHelp}" />
+                        <TextBlock Grid.Row="7" Grid.ColumnSpan="3" Style="{StaticResource Help}" Text="{x:Static l:Strings.SetMagHelp}" />
                     </Grid>
                 </ScrollViewer>
                 </DockPanel>

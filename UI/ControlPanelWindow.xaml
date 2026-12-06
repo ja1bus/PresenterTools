@@ -171,21 +171,37 @@
                 <Hyperlink Click="OnPenGuideClick" Foreground="#8A4B00"><Run x:Name="PenGuideRun" /></Hyperlink>
             </TextBlock>
             <StackPanel Grid.Row="7" VerticalAlignment="Center" Margin="0,0,6,0">
-                <TextBlock Text="Magnifier" Style="{StaticResource RowLabel}" />
-                <TextBlock x:Name="MagnifierHint" Style="{StaticResource HintText}" />
-            </StackPanel>
-            <Button Grid.Row="7" Grid.Column="1" x:Name="MagnifierButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnMagnifierClick" />
-            <UniformGrid Grid.Row="8" Grid.Column="1" Rows="1" Margin="-4,0,0,2">
-                <Button x:Name="Zoom200" Style="{StaticResource SmallButton}" Padding="0" Content="200%" Tag="200" Click="OnZoomClick" />
-                <Button x:Name="Zoom300" Style="{StaticResource SmallButton}" Padding="0" Content="300%" Tag="300" Click="OnZoomClick" />
-                <Button x:Name="Zoom400" Style="{StaticResource SmallButton}" Padding="0" Content="400%" Tag="400" Click="OnZoomClick" />
-            </UniformGrid>
-
-            <StackPanel Grid.Row="9" VerticalAlignment="Center" Margin="0,0,6,0">
                 <TextBlock Text="Key Display" Style="{StaticResource RowLabel}" />
                 <TextBlock x:Name="KeyDisplayHint" Style="{StaticResource HintText}" />
             </StackPanel>
-            <Button Grid.Row="9" Grid.Column="1" x:Name="KeyDisplayButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnKeyDisplayClick" />
+            <Button Grid.Row="7" Grid.Column="1" x:Name="KeyDisplayButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnKeyDisplayClick" />
+
+            <!-- Magnifier は一番下に置き、倍率・大きさの 1 行を続ける（docs/archive/design-1.9.0.md M4） -->
+            <StackPanel Grid.Row="8" VerticalAlignment="Center" Margin="0,0,6,0">
+                <TextBlock Text="Magnifier" Style="{StaticResource RowLabel}" />
+                <TextBlock x:Name="MagnifierHint" Style="{StaticResource HintText}" />
+            </StackPanel>
+            <Button Grid.Row="8" Grid.Column="1" x:Name="MagnifierButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnMagnifierClick" />
+            <!-- 倍率・大きさの［−］［＋］。項目名と値の 2 列を使わず行の全体に左から並べる。大きさの寸法は出さない -->
+            <StackPanel Grid.Row="9" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="8,0,0,4">
+                <TextBlock Text="{x:Static l:Strings.PanelMagZoom}" Style="{StaticResource HintText}" Visibility="Visible"
+                           VerticalAlignment="Center" Margin="0,0,6,0" />
+                <Button x:Name="ZoomOutButton" Style="{StaticResource SmallButton}" Width="28" MinWidth="28" Margin="0" Padding="0"
+                        Content="−" Click="OnZoomOutClick" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="{x:Static l:Strings.PanelZoomOutToolTip}" AutomationProperties.Name="{x:Static l:Strings.PanelZoomOutToolTip}" />
+                <TextBlock x:Name="ZoomText" MinWidth="36" Margin="4,0" TextAlignment="Center" VerticalAlignment="Center" Foreground="#222" />
+                <Button x:Name="ZoomInButton" Style="{StaticResource SmallButton}" Width="28" MinWidth="28" Margin="0" Padding="0"
+                        Content="＋" Click="OnZoomInClick" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="{x:Static l:Strings.PanelZoomInToolTip}" AutomationProperties.Name="{x:Static l:Strings.PanelZoomInToolTip}" />
+                <TextBlock Text="{x:Static l:Strings.PanelMagSize}" Style="{StaticResource HintText}" Visibility="Visible"
+                           VerticalAlignment="Center" Margin="14,0,6,0" />
+                <Button x:Name="SizeDownButton" Style="{StaticResource SmallButton}" Width="28" MinWidth="28" Margin="0" Padding="0"
+                        Content="−" Click="OnSizeDownClick" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="{x:Static l:Strings.PanelSizeDownToolTip}" AutomationProperties.Name="{x:Static l:Strings.PanelSizeDownToolTip}" />
+                <Button x:Name="SizeUpButton" Style="{StaticResource SmallButton}" Width="28" MinWidth="28" Margin="4,0,0,0" Padding="0"
+                        Content="＋" Click="OnSizeUpClick" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="{x:Static l:Strings.PanelSizeUpToolTip}" AutomationProperties.Name="{x:Static l:Strings.PanelSizeUpToolTip}" />
+            </StackPanel>
         </Grid>
     </DockPanel>
 </Window>

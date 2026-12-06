@@ -25,7 +25,6 @@ public partial class ControlPanelWindow : Window
     private static readonly Brush OffBrush = Frozen(0x9E, 0x9E, 0x9E);
     private static readonly Brush ReadyBrush = Frozen(0xF5, 0x7F, 0x17);
     private static readonly Brush ActiveBrush = Frozen(0xD3, 0x2F, 0x2F);
-    private static readonly Brush ZoomSelectedBrush = Frozen(0x15, 0x65, 0xC0);
     private static readonly Brush NeutralBrush = Frozen(0x78, 0x90, 0x9C);
 
     private static readonly Brush HintBrush = Frozen(0x5F, 0x63, 0x68);
@@ -148,9 +147,13 @@ public partial class ControlPanelWindow : Window
         var zoom = settings.Magnifier.ZoomPercent;
         SetButton(MagnifierButton, s.MagnifierEnabled ? $"ON  {zoom}%" + (master ? "" : "  (Master OFF)") : OnOff(false, master),
             s.MagnifierEnabled ? OnBrush : OffBrush, !master);
-        SetButton(Zoom200, "200%", zoom == 200 ? ZoomSelectedBrush : NeutralBrush, false);
-        SetButton(Zoom300, "300%", zoom == 300 ? ZoomSelectedBrush : NeutralBrush, false);
-        SetButton(Zoom400, "400%", zoom == 400 ? ZoomSelectedBrush : NeutralBrush, false);
+        // 倍率・大きさの［−］［＋］（V1.9.0。docs/archive/design-1.9.0.md M4）。Magnifier が OFF でも変えられる。端の段では押せない。
+        var mag = settings.Magnifier;
+        ZoomText.Text = $"{zoom}%";
+        SetStepButton(ZoomOutButton, MagnifierSteps.StepZoom(zoom, -1) is not null);
+        SetStepButton(ZoomInButton, MagnifierSteps.StepZoom(zoom, 1) is not null);
+        SetStepButton(SizeDownButton, MagnifierSteps.StepSize(mag.Width, mag.Height, -1) is not null);
+        SetStepButton(SizeUpButton, MagnifierSteps.StepSize(mag.Width, mag.Height, 1) is not null);
 
         var keyOn = s.KeyDisplayMode != KeyDisplayMode.Off;
         SetButton(KeyDisplayButton, OnOff(keyOn, master), keyOn ? OnBrush : OffBrush, !master);
@@ -334,6 +337,13 @@ public partial class ControlPanelWindow : Window
         b.Opacity = dim ? 0.5 : 1.0;
     }
 
+    private static void SetStepButton(Button b, bool enabled)
+    {
+        b.Background = NeutralBrush;
+        b.IsEnabled = enabled;
+        b.Opacity = enabled ? 1.0 : 0.4;
+    }
+
     private static Brush Frozen(byte r, byte g, byte b)
     {
         var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
@@ -355,8 +365,19 @@ public partial class ControlPanelWindow : Window
     private void OnLaserSetupClick(object sender, RoutedEventArgs e) => _host.ShowSettings(SettingsSection.Laser);
     private void OnExitClick(object sender, RoutedEventArgs e) => _host.Exit();
 
-    private void OnZoomClick(object sender, RoutedEventArgs e)
+    private void OnZoomOutClick(object sender, RoutedEventArgs e) => StepZoom(-1);
+    private void OnZoomInClick(object sender, RoutedEventArgs e) => StepZoom(1);
+    private void OnSizeDownClick(object sender, RoutedEventArgs e) => StepSize(-1);
+    private void OnSizeUpClick(object sender, RoutedEventArgs e) => StepSize(1);
+
+    private void StepZoom(int direction)
     {
-        if (sender is FrameworkElement { Tag: string tag } && int.TryParse(tag, out var zoom)) _host.SetMagnifierZoom(zoom);
+        if (MagnifierSteps.StepZoom(_host.Settings.Magnifier.ZoomPercent, direction) is { } zoom) _host.SetMagnifierZoom(zoom);
+    }
+
+    private void StepSize(int direction)
+    {
+        var mag = _host.Settings.Magnifier;
+        if (MagnifierSteps.StepSize(mag.Width, mag.Height, direction) is { } size) _host.SetMagnifierSize(size.Width, size.Height);
     }
 }

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -26,6 +27,8 @@ public partial class ControlPanelWindow : Window
     private static readonly Brush ReadyBrush = Frozen(0xF5, 0x7F, 0x17);
     private static readonly Brush ActiveBrush = Frozen(0xD3, 0x2F, 0x2F);
     private static readonly Brush NeutralBrush = Frozen(0x78, 0x90, 0x9C);
+
+    private static readonly Brush DrawBrush = Frozen(0x15, 0x65, 0xC0);
 
     private static readonly Brush HintBrush = Frozen(0x5F, 0x63, 0x68);
     private static readonly Brush HintFailedBrush = Frozen(0xC6, 0x28, 0x28);
@@ -134,8 +137,14 @@ public partial class ControlPanelWindow : Window
             _ => s.LaserEnabled ? ("READY", ReadyBrush) : ("OFF", OffBrush),
         };
         SetButton(LaserButton, master ? laserText : laserText + "  (Master OFF)", laserBrush, !master);
-        // Laser が ON でも描く操作が 1 つも無ければ描けないので、設定へ案内する（V1.5.0）。
-        LaserSetupNotice.Visibility = s.LaserEnabled && !SettingsValidator.HasLaserTrigger(settings) ? Visibility.Visible : Visibility.Collapsed;
+        // ［描く］は描画方式に関係なく、押すたびに開始・停止する。Master OFF の間は隠し、ペン中は押せない。
+        SetButton(LaserDrawButton, s.IsLaserActive ? Strings.PanelLaserStop : Strings.PanelLaserDraw,
+            s.IsLaserActive ? ActiveBrush : DrawBrush, dim: false);
+        AutomationProperties.SetName(LaserDrawButton, s.IsLaserActive ? Strings.PanelLaserStopName : Strings.PanelLaserDrawName);
+        LaserDrawButton.IsEnabled = !s.PenActive;
+        LaserDrawButton.Opacity = s.PenActive ? 0.4 : 1.0;
+        LaserDrawButton.Visibility = master ? Visibility.Visible : Visibility.Collapsed;
+        LaserDrawButton.ToolTip = s.PenActive ? Strings.PanelLaserDrawToolTipPen : Strings.PanelLaserDrawToolTip;
 
         // 画面ペン（V1.7.0。docs/archive/design-1.7.0.md D10）。設定画面が開いている間は薄くする（D2）。
         var penOn = s.PenActive && master;
@@ -355,6 +364,7 @@ public partial class ControlPanelWindow : Window
     private void OnPointerClick(object sender, RoutedEventArgs e) => _host.State.SetCursorHighlight(!_host.State.CursorHighlightEnabled);
     private void OnClickFxClick(object sender, RoutedEventArgs e) => _host.State.SetClickEffect(!_host.State.ClickEffectEnabled);
     private void OnLaserClick(object sender, RoutedEventArgs e) => _host.State.ToggleLaser();
+    private void OnLaserDrawClick(object sender, RoutedEventArgs e) => _host.State.ToggleLaserFromPanel();
     private void OnMagnifierClick(object sender, RoutedEventArgs e) => _host.State.ToggleMagnifier();
     private void OnKeyDisplayClick(object sender, RoutedEventArgs e) => _host.State.ToggleKeyDisplay();
     private void OnPinClick(object sender, RoutedEventArgs e) => _host.SetAlwaysOnTop(PinButton.IsChecked == true);
@@ -362,7 +372,6 @@ public partial class ControlPanelWindow : Window
 
     private void OnPenClick(object sender, RoutedEventArgs e) => _host.TogglePen(fromHotkey: false);
     private void OnPenGuideClick(object sender, RoutedEventArgs e) => _host.ShowSettings(SettingsSection.Pen);
-    private void OnLaserSetupClick(object sender, RoutedEventArgs e) => _host.ShowSettings(SettingsSection.Laser);
     private void OnExitClick(object sender, RoutedEventArgs e) => _host.Exit();
 
     private void OnZoomOutClick(object sender, RoutedEventArgs e) => StepZoom(-1);

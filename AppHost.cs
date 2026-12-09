@@ -401,6 +401,10 @@ public sealed class AppHost : IDisposable, IPenHost
         _settingsWindow?.OnHostSettingsChanged();
     }
 
+    /// <summary>Click Effect を今出すか。Laser の描画中は、設定で出すことにしていなければ隠す。</summary>
+    private bool ShouldShowClicks =>
+        _state.IsClickEffectVisible && (!_state.IsLaserActive || _settings.Laser.ShowClicksWhileDrawing);
+
     public void SetMagnifierZoom(int zoomPercent)
     {
         if (!SettingsNormalizer.ZoomPercents.Contains(zoomPercent)) return;
@@ -669,7 +673,10 @@ public sealed class AppHost : IDisposable, IPenHost
         if (!_state.LaserTriggers.HasFlag(LaserTrigger.Keyboard)) _laserHoldKey = 0;
 
         UpdateRing(trace: false);
-        if (!_state.IsClickEffectVisible) _overlays.HideHold();
+        if (!ShouldShowClicks) _overlays.HideHold();
+        // 描画を始めたクリック自身と直前のクリックの波紋・札も、描画中は見せない。
+        // Click Effect の OFF では消さない（出ている波紋・札は寿命で消える。コードレビュー R1）。
+        if (laserActive && !_settings.Laser.ShowClicksWhileDrawing) _overlays.ClearClicks();
 
         UpdateMagnifierVisibility();
 
@@ -872,7 +879,7 @@ public sealed class AppHost : IDisposable, IPenHost
     private bool IsLaserToggleMode => _settings.Laser.TriggerMode == LaserTriggerMode.Toggle;
 
     /// <summary>
-    /// アニメーション中のフレームごと。Hold では Laser 描画キーが離されたら、Toggle では Esc が押されたら ACTIVE を終える。
+    /// アニメーション中のフレームごと。Hold では Laser 描画キーが離されたら、Toggle と操作パネルの［描く］では Esc が押されたら ACTIVE を終える。
     /// Esc は観測するだけで、前面のアプリにもそのまま届く（SPEC §8.4）。
     /// </summary>
     private void OnFrame()
@@ -882,7 +889,9 @@ public sealed class AppHost : IDisposable, IPenHost
             _laserHoldKey = 0;
             _state.EndLaser(LaserTrigger.Keyboard);
         }
-        if (IsLaserToggleMode && _state.IsLaserActive && IsKeyDown(VirtualKeys.Escape)) _state.EndAllLaser();
+        // 操作パネルの［描く］で始めた描画は、描画方式に関係なく Esc で終えられる。
+        var escEnds = IsLaserToggleMode || _state.LaserTriggers.HasFlag(LaserTrigger.Panel);
+        if (escEnds && _state.IsLaserActive && IsKeyDown(VirtualKeys.Escape)) _state.EndAllLaser();
     }
 
     private void OnMouseMoved(PointInt p)
@@ -907,7 +916,7 @@ public sealed class AppHost : IDisposable, IPenHost
                 if (_overlays is null) break;
                 var isRight = kind == MouseButtonKind.Right;
                 // ペン中の書き込み先でのクリックには波紋・押下中の印を出さない（D8）。
-                var effect = _state.IsClickEffectVisible && _pen?.Covers(p) != true;
+                var effect = ShouldShowClicks && _pen?.Covers(p) != true;
                 if (down && effect) _overlays.AddClick(p, isRight);
                 // 解放は常に伝える（表示中に OFF にされても押下状態を残さないため）。
                 if (effect || !down) _overlays.SetButtonHeld(isRight, down, p);

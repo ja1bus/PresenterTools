@@ -307,6 +307,7 @@
                             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <CheckBox Grid.ColumnSpan="3" IsChecked="{Binding Settings.Laser.Enabled}">
                             <TextBlock TextWrapping="Wrap" Text="{x:Static l:Strings.SetLaserEnable}" />
@@ -317,29 +318,32 @@
                         <Slider Grid.Row="2" Grid.Column="1" x:Name="LaserWidth" Minimum="2" Maximum="40" TickFrequency="1" Value="{Binding Settings.Laser.Width}" />
                         <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding Value, ElementName=LaserWidth}" />
                         <TextBlock Grid.Row="3" Text="{x:Static l:Strings.SetTrailSeconds}" Style="{StaticResource Label}" />
-                        <Slider Grid.Row="3" Grid.Column="1" x:Name="LaserTrail" Minimum="0.2" Maximum="3" TickFrequency="0.1" Value="{Binding Settings.Laser.TrailSeconds}" />
+                        <Slider Grid.Row="3" Grid.Column="1" x:Name="LaserTrail" Minimum="0" Maximum="3" TickFrequency="0.1" Value="{Binding Settings.Laser.TrailSeconds}" />
                         <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Value}" Text="{Binding Value, ElementName=LaserTrail, StringFormat={}{0:0.0}}" />
                         <TextBlock Grid.Row="4" Text="{x:Static l:Strings.SetTryDrawing}" Style="{StaticResource Label}" VerticalAlignment="Top" />
                         <c:LaserPreviewBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" x:Name="LaserPreview" Height="130" Margin="0,6" />
-                        <TextBlock Grid.Row="5" Text="{x:Static l:Strings.SetTriggerMode}" Style="{StaticResource Label}" />
-                        <ComboBox Grid.Row="5" Grid.Column="1" SelectedValuePath="Tag" SelectedValue="{Binding Settings.Laser.TriggerMode}">
+                        <CheckBox Grid.Row="5" Grid.ColumnSpan="3" IsChecked="{Binding Settings.Laser.ShowClicksWhileDrawing}" Margin="0,6">
+                            <TextBlock TextWrapping="Wrap" Text="{x:Static l:Strings.SetLaserShowClicks}" />
+                        </CheckBox>
+                        <TextBlock Grid.Row="6" Text="{x:Static l:Strings.SetTriggerMode}" Style="{StaticResource Label}" />
+                        <ComboBox Grid.Row="6" Grid.Column="1" SelectedValuePath="Tag" SelectedValue="{Binding Settings.Laser.TriggerMode}">
                             <ComboBoxItem Tag="{x:Static m:LaserTriggerMode.Hold}" Content="{x:Static l:Strings.SetTriggerHold}" />
                             <ComboBoxItem Tag="{x:Static m:LaserTriggerMode.Toggle}" Content="{x:Static l:Strings.SetTriggerToggle}" />
                         </ComboBox>
-                        <ContentControl Grid.Row="6" Grid.ColumnSpan="3" Margin="0,8,0,0" Content="{Binding Hotkeys.LaserHold}" ContentTemplate="{StaticResource HotkeyRow}" />
-                        <ContentControl Grid.Row="7" Grid.ColumnSpan="3" Content="{Binding Hotkeys.ToggleLaser}" ContentTemplate="{StaticResource HotkeyRow}" />
-                        <TextBlock Grid.Row="8" Text="{x:Static l:Strings.SetMouseButton}" Style="{StaticResource Label}" />
-                        <ComboBox Grid.Row="8" Grid.Column="1" x:Name="LaserMouseBox" SelectedValuePath="Tag" SelectedValue="{Binding Settings.Laser.MouseButton}">
+                        <ContentControl Grid.Row="7" Grid.ColumnSpan="3" Margin="0,8,0,0" Content="{Binding Hotkeys.LaserHold}" ContentTemplate="{StaticResource HotkeyRow}" />
+                        <ContentControl Grid.Row="8" Grid.ColumnSpan="3" Content="{Binding Hotkeys.ToggleLaser}" ContentTemplate="{StaticResource HotkeyRow}" />
+                        <TextBlock Grid.Row="9" Text="{x:Static l:Strings.SetMouseButton}" Style="{StaticResource Label}" />
+                        <ComboBox Grid.Row="9" Grid.Column="1" x:Name="LaserMouseBox" SelectedValuePath="Tag" SelectedValue="{Binding Settings.Laser.MouseButton}">
                             <ComboBoxItem Tag="{x:Static m:MouseTriggerButton.None}" Content="{x:Static l:Strings.SetMouseNone}" />
                             <ComboBoxItem Tag="{x:Static m:MouseTriggerButton.XButton1}" Content="{x:Static l:Strings.SetLaserX1}" />
                             <ComboBoxItem Tag="{x:Static m:MouseTriggerButton.XButton2}" Content="{x:Static l:Strings.SetLaserX2}" />
                         </ComboBox>
                         <!-- 描画ショートカットとマウスボタンがどちらも未割当なら、描けないことを示す（V1.5.0。編集中の値で判断） -->
-                        <Border Grid.Row="9" Grid.ColumnSpan="3" x:Name="LaserNoTriggerNotice" Background="#FFF8E1" BorderBrush="#F9A825" BorderThickness="1"
+                        <Border Grid.Row="10" Grid.ColumnSpan="3" x:Name="LaserNoTriggerNotice" Background="#FFF8E1" BorderBrush="#F9A825" BorderThickness="1"
                                 Padding="8" Margin="0,8,0,0" Visibility="Collapsed">
                             <TextBlock TextWrapping="Wrap" Foreground="#6D4C00" Text="{x:Static l:Strings.SetLaserNoTrigger}" />
                         </Border>
-                        <TextBlock Grid.Row="10" Grid.ColumnSpan="3" Style="{StaticResource Help}" Text="{x:Static l:Strings.SetLaserHelp}" />
+                        <TextBlock Grid.Row="11" Grid.ColumnSpan="3" Style="{StaticResource Help}" Text="{x:Static l:Strings.SetLaserHelp}" />
                     </Grid>
                 </ScrollViewer>
                 </DockPanel>

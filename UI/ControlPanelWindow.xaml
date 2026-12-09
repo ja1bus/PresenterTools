@@ -125,7 +125,6 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0" VerticalAlignment="Center" Margin="0,0,6,0">
@@ -150,40 +149,43 @@
                 <TextBlock Text="Laser" Style="{StaticResource RowLabel}" />
                 <TextBlock x:Name="LaserHint" Style="{StaticResource HintText}" />
             </StackPanel>
-            <Button Grid.Row="3" Grid.Column="1" x:Name="LaserButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnLaserClick" />
-            <!-- Laser を描く操作（描画ショートカット・マウスボタン）が無いときだけ出す（V1.5.0。SPEC §10.1） -->
-            <!-- 文全体をリンクにし、押すと設定画面の Laser タブを開く -->
-            <TextBlock Grid.Row="4" Grid.Column="1" x:Name="LaserSetupNotice" Margin="0,0,0,2" FontSize="11"
-                       TextWrapping="Wrap" Visibility="Collapsed">
-                <Hyperlink Click="OnLaserSetupClick" Foreground="#8A4B00"><Run Text="{x:Static l:Strings.PanelLaserNoTrigger}" /></Hyperlink>
-            </TextBlock>
+            <!-- ［描く］は Master OFF の間は隠し、Laser の状態の表示に幅を譲る -->
+            <Grid Grid.Row="3" Grid.Column="1" Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="LaserButton" Style="{StaticResource StateButton}" Click="OnLaserClick" />
+                <Button Grid.Column="1" x:Name="LaserDrawButton" Style="{StaticResource StateButton}" Width="60" Margin="4,0,0,0"
+                        Click="OnLaserDrawClick" ToolTipService.ShowOnDisabled="True" />
+            </Grid>
 
             <!-- 画面ペン（V1.7.0。docs/archive/design-1.7.0.md D10） -->
-            <StackPanel Grid.Row="5" VerticalAlignment="Center" Margin="0,0,6,0">
+            <StackPanel Grid.Row="4" VerticalAlignment="Center" Margin="0,0,6,0">
                 <TextBlock Text="Pen" Style="{StaticResource RowLabel}" />
                 <TextBlock x:Name="PenHint" Style="{StaticResource HintText}" />
             </StackPanel>
-            <Button Grid.Row="5" Grid.Column="1" x:Name="PenButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnPenClick"
+            <Button Grid.Row="4" Grid.Column="1" x:Name="PenButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnPenClick"
                     ToolTipService.ShowOnDisabled="True" />
             <!-- 書き込み先が決まらないときの案内。押すと設定画面のペン タブを開く -->
-            <TextBlock Grid.Row="6" Grid.Column="1" x:Name="PenGuideNotice" Margin="0,0,0,2" FontSize="11"
+            <TextBlock Grid.Row="5" Grid.Column="1" x:Name="PenGuideNotice" Margin="0,0,0,2" FontSize="11"
                        TextWrapping="Wrap" Visibility="Collapsed">
                 <Hyperlink Click="OnPenGuideClick" Foreground="#8A4B00"><Run x:Name="PenGuideRun" /></Hyperlink>
             </TextBlock>
-            <StackPanel Grid.Row="7" VerticalAlignment="Center" Margin="0,0,6,0">
+            <StackPanel Grid.Row="6" VerticalAlignment="Center" Margin="0,0,6,0">
                 <TextBlock Text="Key Display" Style="{StaticResource RowLabel}" />
                 <TextBlock x:Name="KeyDisplayHint" Style="{StaticResource HintText}" />
             </StackPanel>
-            <Button Grid.Row="7" Grid.Column="1" x:Name="KeyDisplayButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnKeyDisplayClick" />
+            <Button Grid.Row="6" Grid.Column="1" x:Name="KeyDisplayButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnKeyDisplayClick" />
 
             <!-- Magnifier は一番下に置き、倍率・大きさの 1 行を続ける（docs/archive/design-1.9.0.md M4） -->
-            <StackPanel Grid.Row="8" VerticalAlignment="Center" Margin="0,0,6,0">
+            <StackPanel Grid.Row="7" VerticalAlignment="Center" Margin="0,0,6,0">
                 <TextBlock Text="Magnifier" Style="{StaticResource RowLabel}" />
                 <TextBlock x:Name="MagnifierHint" Style="{StaticResource HintText}" />
             </StackPanel>
-            <Button Grid.Row="8" Grid.Column="1" x:Name="MagnifierButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnMagnifierClick" />
+            <Button Grid.Row="7" Grid.Column="1" x:Name="MagnifierButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnMagnifierClick" />
             <!-- 倍率・大きさの［−］［＋］。項目名と値の 2 列を使わず行の全体に左から並べる。大きさの寸法は出さない -->
-            <StackPanel Grid.Row="9" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="8,0,0,4">
+            <StackPanel Grid.Row="8" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="8,0,0,4">
                 <TextBlock Text="{x:Static l:Strings.PanelMagZoom}" Style="{StaticResource HintText}" Visibility="Visible"
                            VerticalAlignment="Center" Margin="0,0,6,0" />
                 <Button x:Name="ZoomOutButton" Style="{StaticResource SmallButton}" Width="28" MinWidth="28" Margin="0" Padding="0"

@@ -68,6 +68,11 @@ public sealed class LaserTrail
     /// <summary>残像時間を過ぎた点を削除する。</summary>
     public void Prune(double now)
     {
+        if (LifetimeSeconds <= 0)
+        {
+            _points.Clear(); // 残像時間 0 秒。同じ時刻の点も残さない
+            return;
+        }
         var cutoff = now - LifetimeSeconds;
         var remove = 0;
         while (remove < _points.Count && _points[remove].Time < cutoff) remove++;

@@ -17,7 +17,7 @@ public static class SettingsNormalizer
     public const double MinClickSize = 20, MaxClickSize = 300;
     public const int MinClickDurationMs = 150, MaxClickDurationMs = 1500;
     public const double MinLaserWidth = 2, MaxLaserWidth = 40;
-    public const double MinTrailSeconds = 0.2, MaxTrailSeconds = 3.0;
+    public const double MinTrailSeconds = 0, MaxTrailSeconds = 3.0;
     public const double MinMagnifierWidth = 200, MaxMagnifierWidth = 1200;
     public const double MinMagnifierHeight = 120, MaxMagnifierHeight = 800;
     public const double MinFontSize = 16, MaxFontSize = 120;

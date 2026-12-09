@@ -232,6 +232,12 @@ public sealed class OverlayManager : IDisposable
         StartAnimation();
     }
 
+    /// <summary>全画面の波紋・札だけを即座に消す（軌跡・Key Display は残す）。</summary>
+    public void ClearClicks()
+    {
+        foreach (var o in _overlays) o.Clicks.Clear();
+    }
+
     /// <summary>Laser の ACTIVE 開始・終了。終了後も軌跡は残像時間で消える。</summary>
     public void SetLaserActive(bool active, PointInt? cursor = null)
     {

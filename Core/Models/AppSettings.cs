@@ -133,8 +133,10 @@ public sealed class LaserSettings
     public string Color { get; set; } = "#FF2020";
     /// <summary>軌跡の線幅（DIP）。</summary>
     public double Width { get; set; } = 8;
-    /// <summary>残像時間（秒）。</summary>
+    /// <summary>残像時間（秒）。0 なら軌跡を描かず、先端の光点だけになる。</summary>
     public double TrailSeconds { get; set; } = 0.8;
+    /// <summary>描画中も Click Effect を表示する。既定は隠す（スライド送りのクリックを目立たせないため）。</summary>
+    public bool ShowClicksWhileDrawing { get; set; }
     /// <summary>描画方式（V1.2）。キーボード・マウスボタンのトリガー共通。</summary>
     public LaserTriggerMode TriggerMode { get; set; } = LaserTriggerMode.Hold;
     public MouseTriggerButton MouseButton { get; set; } = MouseTriggerButton.None;

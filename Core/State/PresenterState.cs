@@ -9,6 +9,8 @@ public enum LaserTrigger
     None = 0,
     Keyboard = 1,
     Mouse = 2,
+    /// <summary>操作パネルの［描く］。</summary>
+    Panel = 4,
 }
 
 /// <summary>操作パネルに表示する Laser の状態。</summary>
@@ -175,7 +177,18 @@ public sealed class PresenterState
     }
 
     /// <summary>すべてのトリガーを離したことにして ACTIVE を終える。</summary>
-    public void EndAllLaser() => EndLaser(LaserTrigger.Keyboard | LaserTrigger.Mouse);
+    public void EndAllLaser() => EndLaser(LaserTrigger.Keyboard | LaserTrigger.Mouse | LaserTrigger.Panel);
+
+    /// <summary>
+    /// 操作パネルの［描く］。描画方式に関係なく、描画中なら終え、そうでなければ始める。Laser が OFF なら ON にしてから始める。
+    /// Master OFF・ペン中は何もしない（ON/OFF も変えない）。
+    /// </summary>
+    public void ToggleLaserFromPanel()
+    {
+        if (!_master || _pen) return;
+        SetLaser(true);
+        ToggleLaserDrawing(LaserTrigger.Panel);
+    }
 
     private void Set(ref bool field, bool value, bool persistSettings = true)
     {

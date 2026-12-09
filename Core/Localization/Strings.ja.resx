@@ -286,9 +286,8 @@
   <data name="SetKeyEnable" xml:space="preserve"><value>Key Display を ON にする（入力した文字をすべて表示）</value></data>
   <data name="SetKeySample" xml:space="preserve"><value>見本</value></data>
   <data name="KeySampleText" xml:space="preserve"><value>Sample</value></data>
-  <!-- Laser の操作が未設定のときの案内（V1.5.0。SettingsWindow・ControlPanelWindow） -->
-  <data name="SetLaserNoTrigger" xml:space="preserve"><value>Laser で描くには、Laser 描画のショートカットかマウスボタンを設定してください。</value></data>
-  <data name="PanelLaserNoTrigger" xml:space="preserve"><value>描く操作を設定してください</value></data>
+  <!-- Laser の操作が未設定のときの案内（V1.5.0。SettingsWindow） -->
+  <data name="SetLaserNoTrigger" xml:space="preserve"><value>ショートカットかマウスボタンで描くには、どちらかを設定してください。操作パネルの［描く］でも描けます。</value></data>
   <!-- 設定の管理（エクスポート・インポート。V1.5.0。SettingsWindow） -->
   <data name="SetGroupManage" xml:space="preserve"><value>設定の管理</value></data>
   <data name="SetExport" xml:space="preserve"><value>エクスポート...</value></data>
@@ -371,4 +370,13 @@
 <data name="StatusPenStartFailed" xml:space="preserve"><value>ペンを開始できませんでした。もう一度お試しください</value></data>
 <data name="StatusPenDiscarded" xml:space="preserve"><value>書き込み先の画面が変わったため、ペンを終了して線を消しました</value></data>
 <data name="NoticeImportPenReselect" xml:space="preserve"><value>ペンの書き込み先がこの PC に見つかりません。ペン タブで選び直してください。</value></data>
+
+  <!-- Laser の操作パネルからの描画・描画中のクリックの表示 -->
+  <data name="PanelLaserDraw" xml:space="preserve"><value>描く</value></data>
+  <data name="PanelLaserStop" xml:space="preserve"><value>止める</value></data>
+  <data name="PanelLaserDrawName" xml:space="preserve"><value>レーザーを描く</value></data>
+  <data name="PanelLaserStopName" xml:space="preserve"><value>レーザーを止める</value></data>
+  <data name="PanelLaserDrawToolTip" xml:space="preserve"><value>レーザーの描画を開始・終了します（OFF のときは ON にします）</value></data>
+  <data name="PanelLaserDrawToolTipPen" xml:space="preserve"><value>ペンの使用中はレーザーを描けません</value></data>
+  <data name="SetLaserShowClicks" xml:space="preserve"><value>描画中も Click Effect を表示する</value></data>
 </root>

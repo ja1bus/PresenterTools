@@ -286,9 +286,8 @@ Restart PresenterTools now?</value></data>
   <data name="SetKeyEnable" xml:space="preserve"><value>Turn Key Display ON (shows everything you type)</value></data>
   <data name="SetKeySample" xml:space="preserve"><value>Sample</value></data>
   <data name="KeySampleText" xml:space="preserve"><value>Sample</value></data>
-  <!-- Laser の操作が未設定のときの案内（V1.5.0。SettingsWindow・ControlPanelWindow） -->
-  <data name="SetLaserNoTrigger" xml:space="preserve"><value>To draw with Laser, set a Laser drawing shortcut or a mouse button.</value></data>
-  <data name="PanelLaserNoTrigger" xml:space="preserve"><value>Set up a way to draw</value></data>
+  <!-- Laser の操作が未設定のときの案内（V1.5.0。SettingsWindow） -->
+  <data name="SetLaserNoTrigger" xml:space="preserve"><value>To draw with a key or the mouse, set a Laser drawing shortcut or a mouse button. You can also draw with [Draw] on the control panel.</value></data>
   <!-- 設定の管理（エクスポート・インポート。V1.5.0。SettingsWindow） -->
   <data name="SetGroupManage" xml:space="preserve"><value>Manage settings</value></data>
   <data name="SetExport" xml:space="preserve"><value>Export...</value></data>
@@ -371,4 +370,13 @@ File: {1}</value></data>
   <data name="StatusPenStartFailed" xml:space="preserve"><value>Could not start the pen. Try again.</value></data>
   <data name="StatusPenDiscarded" xml:space="preserve"><value>The display to draw on changed, so the pen ended and its lines were cleared</value></data>
   <data name="NoticeImportPenReselect" xml:space="preserve"><value> The display for the pen was not found on this PC. Select it again on the Pen tab.</value></data>
+
+  <!-- Laser の操作パネルからの描画・描画中のクリックの表示 -->
+  <data name="PanelLaserDraw" xml:space="preserve"><value>Draw</value></data>
+  <data name="PanelLaserStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="PanelLaserDrawName" xml:space="preserve"><value>Draw with Laser</value></data>
+  <data name="PanelLaserStopName" xml:space="preserve"><value>Stop Laser</value></data>
+  <data name="PanelLaserDrawToolTip" xml:space="preserve"><value>Start or stop drawing (turns Laser ON if it is OFF)</value></data>
+  <data name="PanelLaserDrawToolTipPen" xml:space="preserve"><value>Laser cannot be used while Pen is ON</value></data>
+  <data name="SetLaserShowClicks" xml:space="preserve"><value>Show Click Effect while drawing</value></data>
 </root>

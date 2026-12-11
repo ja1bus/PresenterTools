@@ -330,9 +330,10 @@ public sealed class ScreenPenSettingsTests
         Assert.Contains(problems, p => p.Action == HotkeyAction.TogglePen);
 
         // 末尾に追加したため、既存 8 件の値（登録 ID は (int)action + 1）が変わらない。
+        // V1.11.0 で ClearPen を TogglePen の後に追加した（10 種。PenClearShortcutTests）。
         Assert.Equal(8, (int)HotkeyAction.TogglePen);
-        Assert.Equal(HotkeyAction.TogglePen, HotkeyActionNames.All[^1]);
-        Assert.Equal(9, HotkeyActionNames.All.Count);
+        Assert.Equal(HotkeyAction.ClearPen, HotkeyActionNames.All[^1]);
+        Assert.Equal(10, HotkeyActionNames.All.Count);
         Assert.Equal(SettingsSection.Pen, SettingsValidator.SectionOf(HotkeyAction.TogglePen));
         Assert.Contains(HotkeyAction.TogglePen, SettingsReset.HotkeysOf(SettingsSection.Pen));
     }

@@ -327,6 +327,7 @@
 <!-- 画面ペン（V1.7.0。docs/screen-pen.md D12） -->
 <data name="TabPen" xml:space="preserve"><value>ペン</value></data>
 <data name="ActionTogglePen" xml:space="preserve"><value>ペンの開始・終了</value></data>
+<data name="ActionClearPen" xml:space="preserve"><value>ペンの全消去</value></data>
 <data name="ColorNamePen" xml:space="preserve"><value>ペンの色</value></data>
 <data name="ValidationPenWidthOrder" xml:space="preserve"><value>・ペンの太さは 細＜中＜太 にしてください</value></data>
 <data name="SetPenTarget" xml:space="preserve"><value>書き込み先</value></data>
@@ -347,7 +348,7 @@
 <data name="SetPenStartWidth" xml:space="preserve"><value>開始時の太さ</value></data>
 <data name="SetPenStartWidthToolTip" xml:space="preserve"><value>起動時と、この設定を変えて適用したときに使う太さ</value></data>
 <data name="SetPenPreview" xml:space="preserve"><value>見本</value></data>
-<data name="SetPenHelp" xml:space="preserve"><value>書き込み先の画面でドラッグすると描けます。その画面で右クリックすると、太さ・蛍光マーカー・消しゴムの選択、書き込み先の切り替え、一画戻す・全消去ができます。終了は、同じショートカット、操作パネルの Pen のボタン、書き込み先をクリックした後の Esc です。ペンの間は、その画面のホイール・中ボタン・タスクバーは使えません。線は保存されず、アプリを終了すると消えます。</value></data>
+<data name="SetPenHelp" xml:space="preserve"><value>書き込み先の画面でドラッグすると描けます。その画面で右クリックすると、太さ・蛍光マーカー・消しゴムの選択、書き込み先の切り替え、一画戻す・全消去ができます。終了は、同じショートカット、操作パネルの Pen のボタン、書き込み先をクリックした後の Esc です。ペンの間は、その画面のホイール・中ボタン・タスクバーは使えません。線は保存されず、アプリを終了すると消えます。「ペンの全消去」のショートカットでは、ペンを終了した後の線も消せます。</value></data>
 <data name="PenMenuUndo" xml:space="preserve"><value>一画戻す</value></data>
 <data name="PenMenuClearAll" xml:space="preserve"><value>全消去</value></data>
 <data name="PenMenuClearExit" xml:space="preserve"><value>全消去して通常操作に戻る</value></data>

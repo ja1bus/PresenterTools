@@ -327,6 +327,7 @@ File: {1}</value></data>
   <!-- 画面ペン（V1.7.0。docs/screen-pen.md D12） -->
   <data name="TabPen" xml:space="preserve"><value>Pen</value></data>
   <data name="ActionTogglePen" xml:space="preserve"><value>Pen on/off</value></data>
+  <data name="ActionClearPen" xml:space="preserve"><value>Clear pen lines</value></data>
   <data name="ColorNamePen" xml:space="preserve"><value>Pen color</value></data>
   <data name="ValidationPenWidthOrder" xml:space="preserve"><value>• Set the pen widths so that Thin &lt; Medium &lt; Thick</value></data>
   <data name="SetPenTarget" xml:space="preserve"><value>Draw on</value></data>
@@ -347,7 +348,7 @@ File: {1}</value></data>
   <data name="SetPenStartWidth" xml:space="preserve"><value>Starting width</value></data>
   <data name="SetPenStartWidthToolTip" xml:space="preserve"><value>Used at startup and when you apply a change to this setting</value></data>
   <data name="SetPenPreview" xml:space="preserve"><value>Preview</value></data>
-  <data name="SetPenHelp" xml:space="preserve"><value>Drag on the selected display to draw. Right-click there to change the width, choose the highlighter or the eraser, switch the display you draw on, undo, or clear. End the pen with the same shortcut, the Pen button on the control panel, or Esc after clicking the display. While the pen is on, the mouse wheel, the middle button, and the taskbar on that display do not work. Lines are not saved and disappear when the app ends.</value></data>
+  <data name="SetPenHelp" xml:space="preserve"><value>Drag on the selected display to draw. Right-click there to change the width, choose the highlighter or the eraser, switch the display you draw on, undo, or clear. End the pen with the same shortcut, the Pen button on the control panel, or Esc after clicking the display. While the pen is on, the mouse wheel, the middle button, and the taskbar on that display do not work. Lines are not saved and disappear when the app ends. The Clear pen lines shortcut also erases lines after you end the pen.</value></data>
   <data name="PenMenuUndo" xml:space="preserve"><value>Undo</value></data>
   <data name="PenMenuClearAll" xml:space="preserve"><value>Clear all</value></data>
   <data name="PenMenuClearExit" xml:space="preserve"><value>Clear all and exit pen</value></data>

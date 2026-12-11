@@ -67,6 +67,8 @@ public enum HotkeyAction
     ToggleKeyDisplay,
     /// <summary>画面ペンの開始・終了（V1.7.0）。登録 ID（(int)action + 1）が既存の操作で変わらないよう末尾に置く。</summary>
     TogglePen,
+    /// <summary>画面ペンの全消去（V1.11.0）。ペンの ON/OFF にかかわらず描線を消す。登録 ID を変えないよう末尾に置く。</summary>
+    ClearPen,
 }
 
 /// <summary>画面ペンの線の太さの選択（V1.7.0）。値は細・中・太の設定値を指す。</summary>
@@ -93,6 +95,7 @@ public static class HotkeyActionNames
         HotkeyAction.ToggleMagnifier => Strings.ActionToggleMagnifier,
         HotkeyAction.ToggleKeyDisplay => Strings.ActionToggleKeyDisplay,
         HotkeyAction.TogglePen => Strings.ActionTogglePen,
+        HotkeyAction.ClearPen => Strings.ActionClearPen,
         _ => action.ToString(),
     };
 }

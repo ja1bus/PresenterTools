@@ -64,6 +64,8 @@ public sealed class HotkeySettings
     public string ToggleKeyDisplay { get; set; } = "";
     /// <summary>画面ペンの開始・終了（V1.7.0）。</summary>
     public string TogglePen { get; set; } = "";
+    /// <summary>画面ペンの全消去（V1.11.0）。</summary>
+    public string ClearPen { get; set; } = "";
     // V1.2 の改訂 3 で Key Display 即時 OFF（keyDisplayOff）を廃止した。古い設定ファイルの値は読み込み時に無視する。
 
     public string Get(HotkeyAction action) => action switch
@@ -77,6 +79,7 @@ public sealed class HotkeySettings
         HotkeyAction.ToggleMagnifier => ToggleMagnifier,
         HotkeyAction.ToggleKeyDisplay => ToggleKeyDisplay,
         HotkeyAction.TogglePen => TogglePen,
+        HotkeyAction.ClearPen => ClearPen,
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 
@@ -93,6 +96,7 @@ public sealed class HotkeySettings
             case HotkeyAction.ToggleMagnifier: ToggleMagnifier = value; break;
             case HotkeyAction.ToggleKeyDisplay: ToggleKeyDisplay = value; break;
             case HotkeyAction.TogglePen: TogglePen = value; break;
+            case HotkeyAction.ClearPen: ClearPen = value; break;
             default: throw new ArgumentOutOfRangeException(nameof(action));
         }
     }

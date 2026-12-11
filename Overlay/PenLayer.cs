@@ -51,8 +51,15 @@ public sealed class PenLayer : FrameworkElement
     /// <summary>消しゴムの候補（null で強調なし）。</summary>
     public PenStroke? Hover => _hover;
 
-    /// <summary>保留中の描画予約を無効にする（窓の付け替え・破棄の前。D11）。</summary>
-    public void InvalidatePending() => _generation++;
+    /// <summary>
+    /// 保留中の描画予約を無効にする（窓の付け替え・破棄の前。D11）。予約中の旗も下ろし、古い予約が待っている間に
+    /// 始めた次の画の予約が省かれないようにする（V1.11.0。docs/archive/design-1.11.0.md C5 の「描画予約」）。
+    /// </summary>
+    public void InvalidatePending()
+    {
+        _generation++;
+        _renderPending = false;
+    }
 
     /// <summary>消しゴムの候補を変える。変わったら確定した画を並べ直す（幾何は作り直さない）。</summary>
     public void SetHover(PenStroke? stroke)
@@ -143,8 +150,13 @@ public sealed class PenLayer : FrameworkElement
         var generation = _generation;
         Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
         {
+            if (generation != _generation)
+            {
+                // 古い予約: 旗は InvalidatePending が下ろした（新しい予約の旗に触れない）。何も描かない。
+                TestTrace.Write("pen-render", "stale");
+                return;
+            }
             _renderPending = false;
-            if (generation != _generation) return;
             RenderCurrentNow();
             TestTrace.Write("pen-render", "current");
         });

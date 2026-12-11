@@ -383,7 +383,11 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                         </DockPanel>
-                        <ContentControl Grid.Row="1" Grid.ColumnSpan="3" Margin="0,4,0,0" Content="{Binding Hotkeys.TogglePen}" ContentTemplate="{StaticResource HotkeyRow}" />
+                        <!-- ペンの開始・終了の次にペンの全消去（V1.11.0）。行番号を変えないよう同じ行にまとめる -->
+                        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,4,0,0">
+                            <ContentControl Content="{Binding Hotkeys.TogglePen}" ContentTemplate="{StaticResource HotkeyRow}" />
+                            <ContentControl Margin="0,4,0,0" Content="{Binding Hotkeys.ClearPen}" ContentTemplate="{StaticResource HotkeyRow}" />
+                        </StackPanel>
                         <TextBlock Grid.Row="2" Text="{x:Static l:Strings.SetColor}" Style="{StaticResource Label}" />
                         <c:ColorField Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="PenColor" Color="{Binding Settings.Pen.Color}" />
                         <TextBlock Grid.Row="3" Text="{x:Static l:Strings.PenThin}" Style="{StaticResource Label}" ToolTip="{x:Static l:Strings.SetPenWidthToolTip}" />

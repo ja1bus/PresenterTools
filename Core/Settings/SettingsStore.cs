@@ -41,9 +41,21 @@ public sealed class SettingsStore
 
     public string FilePath { get; }
 
-    /// <summary>既定の保存先: %LocalAppData%\PresenterTools\settings.json。</summary>
-    public static string DefaultDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PresenterTools");
+    /// <summary>
+    /// 既定の保存先: %LocalAppData%\PresenterTools\settings.json。Debug ビルドだけ、環境変数
+    /// PRESENTERTOOLS_TEST_DATA_DIR があればそのフォルダー（GUI 試験で利用者の設定に触れない。V1.11.0 C13）。
+    /// </summary>
+    public static string DefaultDirectory
+    {
+        get
+        {
+#if DEBUG
+            var test = Environment.GetEnvironmentVariable("PRESENTERTOOLS_TEST_DATA_DIR");
+            if (!string.IsNullOrWhiteSpace(test)) return test;
+#endif
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PresenterTools");
+        }
+    }
 
     public static string DefaultFilePath => Path.Combine(DefaultDirectory, "settings.json");
 

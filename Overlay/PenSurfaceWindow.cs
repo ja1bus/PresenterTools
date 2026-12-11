@@ -47,6 +47,8 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
     private bool _drawing;
     private bool _escDown;
     private bool _rightArmed;
+    // 全消去のショートカットで描いている画を捨てた後、左ボタンを離すまでキャプチャを保つ（V1.11.0 C5。J3）。
+    private bool _cancelPending;
     private bool _allowClose;
     // 最初のマウスのボタンまでアクティブにならない（WS_EX_NOACTIVATE）。作成時の DPI 処理や、前の入力面を閉じた後の
     // OS の選択で前面になり、クリック前のキー・Esc を受けるのを防ぐ（docs/archive/design-1.8.0.md P6 手順 9。コードレビュー R3）。
@@ -82,7 +84,11 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
             _sink.HoverEnded(this); // 通知先が今の入力面と照合する（古い入力面の遅れた通知で消さない）
         });
         MouseLeave += (_, _) => _sink.HoverEnded(this);
-        LostMouseCapture += (_, _) => FinishStroke();
+        LostMouseCapture += (_, _) =>
+        {
+            _cancelPending = false;
+            FinishStroke();
+        };
     }
 
     protected override int ExtendedStyle => WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
@@ -112,6 +118,25 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
         if (!_drawing) return;
         _drawing = false;
         _sink.EndStroke();
+        if (IsMouseCaptured) ReleaseMouseCapture();
+    }
+
+    /// <summary>
+    /// 描いている画を確定せずに終える（全消去のショートカット。V1.11.0 C5）。旗を下ろして以後の点・確定を止め、
+    /// キャプチャは左ボタンを離すまで保つ（押したままの移動・解放を他の窓へ渡さない。離すまで描かない。J3）。
+    /// 描いている画そのものは呼び出し側が消す。
+    /// </summary>
+    public void CancelStroke()
+    {
+        if (!_drawing) return;
+        _drawing = false;
+        _cancelPending = IsMouseCaptured;
+    }
+
+    /// <summary>全消去の後、左ボタンを離した（または離した通知を取りこぼした）ときにキャプチャを外す。</summary>
+    private void EndCancel()
+    {
+        _cancelPending = false;
         if (IsMouseCaptured) ReleaseMouseCapture();
     }
 
@@ -165,6 +190,11 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
     {
         if (!_drawing)
         {
+            if (_cancelPending && e.LeftButton != MouseButtonState.Pressed)
+            {
+                EndCancel(); // 離した通知を取りこぼした
+                return;
+            }
             if (_sink.IsEraser && e.LeftButton != MouseButtonState.Pressed && e.RightButton != MouseButtonState.Pressed)
                 _sink.Hover(this, e.GetPosition(this));
             return;
@@ -182,6 +212,11 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
     protected override void OnPreviewMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         e.Handled = true;
+        if (_cancelPending)
+        {
+            EndCancel();
+            return;
+        }
         if (!_drawing && _sink.IsEraser)
         {
             _sink.EraserReleased(this, e.GetPosition(this));
@@ -193,8 +228,8 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
     protected override void OnPreviewMouseRightButtonDown(MouseButtonEventArgs e)
     {
         e.Handled = true;
-        // 左ドラッグ中に押した右ボタンは、押下も解放も無視する（D4）。
-        _rightArmed = !_drawing && !_sink.IsMenuOpen;
+        // 左ドラッグ中に押した右ボタンは、押下も解放も無視する（D4）。全消去で捨てた画の左ボタンを離すまでも同じ（V1.11.0）。
+        _rightArmed = !_drawing && !_cancelPending && !_sink.IsMenuOpen;
     }
 
     protected override void OnPreviewMouseRightButtonUp(MouseButtonEventArgs e)
@@ -202,7 +237,8 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
         e.Handled = true;
         if (!_rightArmed) return;
         _rightArmed = false;
-        if (_drawing || _sink.IsMenuOpen) return;
+        // 右を先に押してから描いた画を全消去で捨てた場合も、左ボタンを離すまではメニューを開かない（V1.11.0 コードレビュー R1）。
+        if (_drawing || _cancelPending || _sink.IsMenuOpen) return;
         _sink.OpenMenu(e.GetPosition(this));
     }
 

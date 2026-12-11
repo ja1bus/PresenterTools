@@ -113,7 +113,7 @@ public static class SettingsReset
         SettingsSection.Laser => [HotkeyAction.LaserHold, HotkeyAction.ToggleLaser],
         SettingsSection.Magnifier => [HotkeyAction.ToggleMagnifier],
         SettingsSection.KeyDisplay => [HotkeyAction.ToggleKeyDisplay],
-        SettingsSection.Pen => [HotkeyAction.TogglePen],
+        SettingsSection.Pen => [HotkeyAction.TogglePen, HotkeyAction.ClearPen],
         _ => throw new ArgumentOutOfRangeException(nameof(section)),
     };
 

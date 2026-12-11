@@ -873,7 +873,22 @@ public sealed class AppHost : IDisposable, IPenHost
             case HotkeyAction.TogglePen:
                 TogglePen(fromHotkey: true);
                 break;
+            case HotkeyAction.ClearPen:
+                ClearPenLines();
+                break;
         }
+    }
+
+    /// <summary>
+    /// ペンの全消去のショートカット（V1.11.0。docs/archive/design-1.11.0.md C4）。ペンの ON/OFF にかかわらず、
+    /// Master ON・設定画面を閉じている・線がある、のときだけ消す。案内は出さない（J2）。
+    /// </summary>
+    private void ClearPenLines()
+    {
+        if (_pen is null || IsExiting) return;
+        var decision = PenClearRule.Decide(_state.MasterEnabled, IsSettingsOpen, _pen.HasLines);
+        if (decision == PenClearDecision.Cleared) _pen.ClearByShortcut(); // cleared の記録は消去の後に 1 回だけ書く
+        else TestTrace.Write("pen-clear-key", PenClearRule.TraceName(decision));
     }
 
     private bool IsLaserToggleMode => _settings.Laser.TriggerMode == LaserTriggerMode.Toggle;

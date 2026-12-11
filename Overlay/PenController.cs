@@ -1112,6 +1112,21 @@ public sealed class PenController : IPenSurfaceSink
         ReleaseOwnerIfIdle();
     }
 
+    /// <summary>
+    /// ペンの全消去のショートカット（V1.11.0。docs/archive/design-1.11.0.md C5）。線があるときだけ呼ばれる。
+    /// メニューを閉じ、描いている画を確定せずに捨て、描画予約を無効にして空を描き、所有者を解放できれば解放する。
+    /// ペンの ON/OFF・道具・書き込み先・前面の窓は変えない。
+    /// </summary>
+    public void ClearByShortcut()
+    {
+        CloseMenu();
+        _surface?.CancelStroke();
+        ClearLines(null);
+        _limitLogged = false;
+        TestTrace.Write("pen-clear-key", "cleared");
+        ReleaseOwnerIfIdle();
+    }
+
     private void ClearAndExit()
     {
         _drawing.Clear();

@@ -67,7 +67,7 @@ public static class SettingsValidator
         HotkeyAction.ToggleLaser or HotkeyAction.LaserHold => SettingsSection.Laser,
         HotkeyAction.ToggleMagnifier => SettingsSection.Magnifier,
         HotkeyAction.ToggleKeyDisplay => SettingsSection.KeyDisplay,
-        HotkeyAction.TogglePen => SettingsSection.Pen,
+        HotkeyAction.TogglePen or HotkeyAction.ClearPen => SettingsSection.Pen,
         _ => SettingsSection.General,
     };
 }

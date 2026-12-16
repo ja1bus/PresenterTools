@@ -22,6 +22,8 @@ public sealed class AppSettings
     public KeyDisplaySettings KeyDisplay { get; set; } = new();
     /// <summary>画面ペン（V1.7.0）。旧版の設定ファイルには無く、既定値になる。</summary>
     public PenSettings Pen { get; set; } = new();
+    /// <summary>メモの窓（V1.12.0。docs/design-1.12.0.md M9）。旧版の設定ファイルには無く、既定値になる。本文は保存しない。</summary>
+    public MemoSettings Memo { get; set; } = new();
     public ControlPanelSettings ControlPanel { get; set; } = new();
 
     /// <summary>JSON の往復で深い複製を作る（Settings 画面の編集用）。</summary>
@@ -210,6 +212,42 @@ public sealed class PenSettings
     /// <summary>書き込み先の組（表示用の名前を除く）が同じか（D9 の適用時の判定）。</summary>
     public bool SameTargetAs(PenSettings other) =>
         TargetDevicePath == other.TargetDevicePath && TargetDeviceName == other.TargetDeviceName && TargetReselect == other.TargetReselect;
+}
+
+/// <summary>
+/// メモの窓の設定（docs/design-1.12.0.md M9・M20）。本文・表示状態・ピンは保存しない（M10）。
+/// <see cref="Window"/> と <see cref="FontSize"/> はアプリが記憶する状態で、操作パネルの位置（<c>controlPanel</c>）と同じく
+/// 設定画面では編集せず、エクスポートに含めず、インポート・初期化で変えない（M20 の 3・4）。
+/// </summary>
+public sealed class MemoSettings
+{
+    /// <summary>半角スペース・タブ・全角スペース・ノーブレークスペースに印を付ける（M8）。</summary>
+    public bool ShowWhitespace { get; set; } = true;
+    /// <summary>窓の幅で折り返した行の左に ↪ を付ける（M8・J5）。</summary>
+    public bool ShowWrapMarks { get; set; } = true;
+    /// <summary>［＋］［−］で変えた文字サイズを記憶して次の起動で使う（M20 の 4）。OFF なら起動のたびに 22。</summary>
+    public bool RememberFontSize { get; set; } = true;
+    /// <summary>記憶した文字サイズ（DIP）。null は未保存（22）。<see cref="RememberFontSize"/> が OFF でも消さない。</summary>
+    public double? FontSize { get; set; }
+    /// <summary>メモの窓の位置・大きさ（M20 の 3）。null は未保存（右上の初期の位置）。</summary>
+    public MemoWindowSettings? Window { get; set; }
+}
+
+/// <summary>メモの窓の位置（物理ピクセル）と大きさ（DIP）。最大化中は元に戻したときの矩形（M20 の 3）。</summary>
+public sealed class MemoWindowSettings
+{
+    public int Left { get; set; }
+    public int Top { get; set; }
+    public double Width { get; set; }
+    public double Height { get; set; }
+    /// <summary>
+    /// 保存時に大きさを DIP にした拡大率（任意。工程 F の R2）。無い（旧設定・確認版）ときは位置・大きさから推定する
+    /// （<see cref="Core.Geometry.WindowPlacement.MemoSavedScale"/>）。未保存は書き出さない。
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Scale { get; set; }
+
+    public MemoWindowSettings Clone() => (MemoWindowSettings)MemberwiseClone();
 }
 
 public sealed class ControlPanelSettings

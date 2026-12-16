@@ -1,5 +1,7 @@
+using PresenterTools.Core.Geometry;
 using PresenterTools.Core.Input;
 using PresenterTools.Core.Localization;
+using PresenterTools.Core.Memo;
 using PresenterTools.Core.Models;
 
 namespace PresenterTools.Core.Settings;
@@ -98,6 +100,9 @@ public static class SettingsNormalizer
         kd.EnterHoldSeconds = Range(fixes, "keyDisplay.enterHoldSeconds", kd.EnterHoldSeconds, MinEnterHoldSeconds, MaxEnterHoldSeconds, d.KeyDisplay.EnterHoldSeconds);
 
         NormalizePen(s.Pen ??= Fix(fixes, "pen", new PenSettings()), fixes);
+        // メモ（V1.12.0。docs/design-1.12.0.md M9）。無い（旧版）は既定で補正の記録なし、null だけ記録する。
+        s.Memo ??= Fix(fixes, "memo", new MemoSettings());
+        NormalizeMemo(s.Memo, fixes);
 
         var cp = s.ControlPanel;
         cp.Width = Range(fixes, "controlPanel.width", cp.Width, MinPanelWidth, MaxPanelWidth, d.ControlPanel.Width);
@@ -175,6 +180,40 @@ public static class SettingsNormalizer
             p.ThickWidth = d.ThickWidth;
         }
         p.StartWidth = EnumValue(fixes, "pen.startWidth", p.StartWidth, d.StartWidth);
+    }
+
+    /// <summary>メモの窓の保存した矩形の範囲（M20 の 3）。座標は物理ピクセル、大きさは DIP。</summary>
+    public const int MaxMemoWindowCoordinate = 1_000_000;
+    public const double MaxMemoWindowDip = 20_000;
+
+    /// <summary>
+    /// メモの記憶した状態（docs/design-1.12.0.md M20 の 3・4）。文字サイズは段にそろえ、段の範囲の外・非有限は未保存（22）にする。
+    /// 窓の矩形は、大きさが正の有限値で上限以下、座標が範囲内でなければ未保存（初期の位置）にする。どちらも補正を記録する。
+    /// </summary>
+    private static void NormalizeMemo(MemoSettings m, List<string> fixes)
+    {
+        if (m.FontSize is { } size)
+        {
+            var normalized = MemoText.NormalizeSavedFontSize(size);
+            if (normalized != size)
+            {
+                fixes.Add("memo.fontSize");
+                m.FontSize = normalized;
+            }
+        }
+        if (m.Window is { } w && !(double.IsFinite(w.Width) && double.IsFinite(w.Height)
+                                   && w.Width > 0 && w.Height > 0 && w.Width <= MaxMemoWindowDip && w.Height <= MaxMemoWindowDip
+                                   && Math.Abs((long)w.Left) <= MaxMemoWindowCoordinate && Math.Abs((long)w.Top) <= MaxMemoWindowCoordinate))
+        {
+            fixes.Add("memo.window");
+            m.Window = null;
+        }
+        if (m.Window is { Scale: { } scale } win && !WindowPlacement.IsValidMemoSavedScale(scale))
+        {
+            // 拡大率だけが不正なら、位置・大きさは残して推定に任せる（R2）。
+            fixes.Add("memo.window.scale");
+            win.Scale = null;
+        }
     }
 
     public const int MinPenWidth = 1, MaxPenWidth = 40;

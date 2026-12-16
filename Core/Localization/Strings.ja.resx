@@ -380,4 +380,35 @@
   <data name="PanelLaserDrawToolTip" xml:space="preserve"><value>レーザーの描画を開始・終了します（OFF のときは ON にします）</value></data>
   <data name="PanelLaserDrawToolTipPen" xml:space="preserve"><value>ペンの使用中はレーザーを描けません</value></data>
   <data name="SetLaserShowClicks" xml:space="preserve"><value>描画中も Click Effect を表示する</value></data>
+
+  <!-- メモの窓（Memo。docs/design-1.12.0.md M14） -->
+  <data name="MemoTitle" xml:space="preserve"><value>メモ - PresenterTools</value></data>
+  <data name="PanelMemoToolTip" xml:space="preserve"><value>メモの窓を表示・非表示にします。本文は PresenterTools を終了するまで残ります（保存されません）。</value></data>
+  <data name="PanelMemoPinToolTip" xml:space="preserve"><value>メモを常に手前に表示（操作パネルの［📌 最前面］とは別）</value></data>
+  <data name="MemoFontUpFormat" xml:space="preserve"><value>文字を大きくする（今 {0}）</value></data>
+  <data name="MemoFontDownFormat" xml:space="preserve"><value>文字を小さくする（今 {0}）</value></data>
+  <data name="MemoFontResetFormat" xml:space="preserve"><value>文字サイズを既定値に戻す（今 {0}）</value></data>
+  <data name="MemoMoveToolTip" xml:space="preserve"><value>移動（ドラッグ）</value></data>
+  <data name="MemoCloseToolTip" xml:space="preserve"><value>閉じる（非表示）</value></data>
+  <data name="MemoMenuCopy" xml:space="preserve"><value>コピー</value></data>
+  <data name="MemoMenuPaste" xml:space="preserve"><value>貼り付け</value></data>
+  <data name="MemoMenuSelectAll" xml:space="preserve"><value>すべて選択</value></data>
+  <data name="MemoMenuCopyAll" xml:space="preserve"><value>全文コピー</value></data>
+  <data name="MemoMenuClearAll" xml:space="preserve"><value>すべて削除</value></data>
+  <data name="MemoCopyFailed" xml:space="preserve"><value>クリップボードにコピーできませんでした。ほかのアプリがクリップボードを使用中の可能性があります。もう一度お試しください。</value></data>
+  <data name="MemoPasteFailed" xml:space="preserve"><value>クリップボードの内容を貼り付けられませんでした。もう一度お試しください。</value></data>
+  <data name="MemoPasteTooLongFormat" xml:space="preserve"><value>貼り付けるとメモが {0:N0} 文字を超えるため、貼り付けませんでした（メモの内容は変わっていません）。</value></data>
+  <data name="ExitMemoConfirm" xml:space="preserve"><value>メモに入力した内容は保存されません。PresenterTools を終了すると、内容は失われます。
+
+終了しますか？</value></data>
+  <data name="RestartPromptMemoLost" xml:space="preserve"><value>メモの本文も消えます（保存されません）。</value></data>
+  <data name="StatusMemoShowFailed" xml:space="preserve"><value>メモの窓を表示できませんでした。</value></data>
+  <data name="TabMemo" xml:space="preserve"><value>メモ</value></data>
+  <data name="SetMemoShowWhitespace" xml:space="preserve"><value>空白を表示する</value></data>
+  <data name="SetMemoShowWhitespaceNote" xml:space="preserve"><value>半角スペースを・、タブを→、全角スペースを□、ノーブレークスペースを○で示します。表示だけで、本文やコピーした文字には入りません。窓の幅で折り返した行末の空白は、右端に » で示します。</value></data>
+  <data name="SetMemoShowWrapMarks" xml:space="preserve"><value>折り返した行に印を付ける</value></data>
+  <data name="SetMemoShowWrapMarksNote" xml:space="preserve"><value>窓の幅で折り返した行の左に ↪ を付け、改行した行と区別します。</value></data>
+  <data name="SetMemoRememberFontSize" xml:space="preserve"><value>文字サイズを記憶する</value></data>
+  <data name="SetMemoRememberFontSizeNote" xml:space="preserve"><value>［＋］［−］で変えた文字サイズを、次の起動でも使います。オフにすると、起動のたびに 22 で始まります。</value></data>
+  <data name="SetMemoNotSaved" xml:space="preserve"><value>メモの本文は保存されません。PresenterTools を終了すると消えます。</value></data>
 </root>

@@ -50,6 +50,12 @@ public static class SettingsTransfer
     {
         var body = JsonSerializer.SerializeToNode(settings, SettingsJson.Options)!.AsObject();
         body.Remove("controlPanel");
+        // メモの窓の位置・大きさと記憶した文字サイズは PC の配置・この PC の状態なので書き出さない（docs/design-1.12.0.md M20 の 3・4）。
+        if (body["memo"] is JsonObject memo)
+        {
+            memo.Remove("window");
+            memo.Remove("fontSize");
+        }
         var root = new JsonObject
         {
             ["app"] = AppName,

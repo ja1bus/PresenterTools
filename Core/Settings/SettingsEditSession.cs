@@ -33,6 +33,8 @@ public sealed class SettingsEditSession
         Merge(ToNode(_baseline.Settings), ToNode(Settings), result, "");
         var settings = result.Deserialize<AppSettings>(SettingsJson.Options)!;
         settings.ControlPanel = current.ControlPanel;
+        // メモの窓の位置・大きさと記憶した文字サイズはアプリが記憶する状態で、設定画面では編集しない（M20 の 3・4）。
+        SettingsReset.KeepMemoState(settings.Memo, current.Memo);
         return new(settings,
             _forceMagnifier || MagnifierEnabled != _baseline.MagnifierEnabled ? MagnifierEnabled : magnifier,
             _forceKeyDisplay || KeyDisplayMode != _baseline.KeyDisplayMode ? KeyDisplayMode : keyDisplay);
@@ -53,6 +55,11 @@ public sealed class SettingsEditSession
         {
             a.Remove(key);
             b.Remove(key);
+        }
+        foreach (var key in MemoStateKeys)
+        {
+            a["memo"]!.AsObject().Remove(key);
+            b["memo"]!.AsObject().Remove(key);
         }
         return !JsonNode.DeepEquals(a, b);
     }
@@ -86,6 +93,9 @@ public sealed class SettingsEditSession
         s.KeyDisplay = i.KeyDisplay;
         // 画面ペン（V1.7.0）。書き込み先の扱い（GDI 名だけなら選び直し）は SettingsTransfer.Parse で済んでいる。
         s.Pen = i.Pen;
+        // メモ（V1.12.0。docs/design-1.12.0.md M9）。旧版のエクスポート（memo 無し）は既定値として読み込む（J12）。
+        // 窓の位置・大きさと記憶した文字サイズは PC の配置・この PC の状態なので、インポートでは変えない（M20 の 3・4）。
+        s.Memo = SettingsReset.KeepMemoState(i.Memo, s.Memo);
         if (includeHotkeys) s.Hotkeys = i.Hotkeys;
         Settings = s;
 
@@ -93,7 +103,7 @@ public sealed class SettingsEditSession
         var node = ToNode(Settings);
         var keep = new HashSet<string> { "enabled", "masterEnabled", "language" };
         if (!includeMouseButtons) keep.Add("mouseButton");
-        foreach (var section in new[] { "general", "cursorHighlight", "clickEffect", "laser", "magnifier", "keyDisplay", "pen" })
+        foreach (var section in new[] { "general", "cursorHighlight", "clickEffect", "laser", "magnifier", "keyDisplay", "pen", "memo" })
             ForceLeaves(node[section]!.AsObject(), section, keep);
         if (includeHotkeys) ForceLeaves(node["hotkeys"]!.AsObject(), "hotkeys");
     }
@@ -167,6 +177,9 @@ public sealed class SettingsEditSession
             if (excluded?.Contains(key) != true) _forced.Add(path + "." + key);
     }
 
+    /// <summary>メモのアプリが記憶する状態（docs/design-1.12.0.md M20 の 3・4）。差分の反映・未適用の判定の対象外。</summary>
+    private static readonly string[] MemoStateKeys = ["window", "fontSize"];
+
     /// <summary>ペンの書き込み先の組（docs/archive/design-1.7.0.md D3・D9）。1 項目でも反映するときは組ごと反映し、混ざらないようにする。</summary>
     private static readonly string[] PenTargetKeys = ["targetDevicePath", "targetDeviceName", "targetLabel", "targetReselect"];
 
@@ -185,6 +198,7 @@ public sealed class SettingsEditSession
         foreach (var (key, value) in draft)
         {
             if (path.Length == 0 && key is "controlPanel" or "schemaVersion") continue;
+            if (path == "memo" && MemoStateKeys.Contains(key)) continue; // M20: 設定画面では編集しない
             var field = path.Length == 0 ? key : path + "." + key;
             if (path == "pen" && PenTargetKeys.Contains(key))
             {

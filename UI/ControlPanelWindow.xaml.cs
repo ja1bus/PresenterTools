@@ -172,9 +172,23 @@ public partial class ControlPanelWindow : Window
         Topmost = settings.General.AlwaysOnTop || _host.IsPenSurfaceShown;
         if (_host.IsPenSurfaceShown) RaiseAbovePen();
 
+        RefreshMemo(s.MemoVisible, s.MemoPinned, status);
+    }
+
+    /// <summary>
+    /// Memo の行と状態行だけを更新する（V1.12.0。docs/design-1.12.0.md M3、M19 D20）。メモの操作の通知ではこれだけを呼び、
+    /// パネルの最前面・Z 順には触れない。
+    /// </summary>
+    public void RefreshMemo(bool visible, bool pinned, string? status)
+    {
+        SetButton(MemoButton, visible ? "ON" : "OFF", visible ? OnBrush : OffBrush, dim: false);
+        MemoPinButton.IsChecked = pinned;
         StatusText.Text = status ?? "";
         StatusText.Visibility = string.IsNullOrEmpty(status) ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    /// <summary>窓のハンドル（読み取りだけ。メモの重なり順・初期の位置の判定に使う。作成前は 0）。</summary>
+    public IntPtr Handle => new WindowInteropHelper(this).Handle;
 
     /// <summary>
     /// 各項目の下に割り当て中のショートカットを出す（SPEC §10.1）。ボタンのツールチップには常に正式な表記を出す。
@@ -373,6 +387,10 @@ public partial class ControlPanelWindow : Window
     private void OnPenClick(object sender, RoutedEventArgs e) => _host.TogglePen(fromHotkey: false);
     private void OnPenGuideClick(object sender, RoutedEventArgs e) => _host.ShowSettings(SettingsSection.Pen);
     private void OnExitClick(object sender, RoutedEventArgs e) => _host.Exit();
+
+    // メモ（M3）。［📌］は非表示の間も押せ、次の表示で使う。
+    private void OnMemoClick(object sender, RoutedEventArgs e) => _host.State.SetMemo(!_host.State.MemoVisible);
+    private void OnMemoPinClick(object sender, RoutedEventArgs e) => _host.State.SetMemoPinned(MemoPinButton.IsChecked == true);
 
     private void OnZoomOutClick(object sender, RoutedEventArgs e) => StepZoom(-1);
     private void OnZoomInClick(object sender, RoutedEventArgs e) => StepZoom(1);

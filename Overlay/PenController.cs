@@ -123,6 +123,11 @@ public sealed class PenController : IPenSurfaceSink
     /// Closed より前に同じクリックが入力面へ届く（初期試験で確認）。それで点を描かないよう、Closed までを表示中とみなす（D6）。
     /// </summary>
     public bool IsMenuOpen => _menu is not null;
+    /// <summary>
+    /// 開いているメニュー（親・サブメニュー）の Popup の窓（読み取りだけ。V1.12.0、docs/design-1.12.0.md M6・M19 D17）。
+    /// メモの窓をこれらの下へ置くための判定に使う。動作は変えない。
+    /// </summary>
+    public IReadOnlyCollection<IntPtr> MenuHandles => _menuHwnds;
     public bool CanBeginStroke => !_drawing.IsAtLimit;
     public bool IsEraser => _tools.IsEraser;
 

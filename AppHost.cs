@@ -7,6 +7,7 @@ using PresenterTools.Core.Geometry;
 using PresenterTools.Core.Input;
 using PresenterTools.Core.KeyDisplay;
 using PresenterTools.Core.Localization;
+using PresenterTools.Core.Memo;
 using PresenterTools.Core.Models;
 using PresenterTools.Core.ScreenPen;
 using PresenterTools.Core.Settings;
@@ -73,6 +74,12 @@ public sealed class AppHost : IDisposable, IPenHost
     private readonly CultureInfo _windowsUiCulture;
     /// <summary>この起動で使っている表示言語（終了まで変えない。SPEC §34）。</summary>
     private CultureInfo _uiCulture;
+    // メモの窓（V1.12.0。docs/design-1.12.0.md M3・M10）。最初の［ON］で作る。本文は窓の中だけに持つ。
+    private MemoWindow? _memo;
+    private bool _memoUpdating;
+    private string? _memoNotice;
+    /// <summary>終了・再起動の確認（終了と再起動で共通の確認中の旗。M10、M19 D26）。</summary>
+    private readonly MemoExitGuard _exitGuard = new();
 
     public AppHost(Dispatcher dispatcher, CultureInfo windowsUiCulture)
     {
@@ -101,6 +108,7 @@ public sealed class AppHost : IDisposable, IPenHost
     {
         LoadSettings();
         _state = PresenterState.FromSettings(_settings);
+        MemoClipboard.TraceStartup(); // Debug の試験用の差し替えの確認（M15。本文は書かない）
 
         _monitors = new MonitorService(_dispatcher);
         _monitors.DisplaysChanged += OnDisplaysChanged;
@@ -465,6 +473,7 @@ public sealed class AppHost : IDisposable, IPenHost
     {
         SettingsNormalizer.Normalize(newSettings);
         newSettings.ControlPanel = _settings.ControlPanel; // パネルの位置は Settings 画面では編集しない
+        newSettings.Memo = SettingsReset.KeepMemoState(newSettings.Memo, _settings.Memo); // メモの位置・大きさ・文字サイズも同じ（M20）
         var triggerModeChanged = newSettings.Laser.TriggerMode != _settings.Laser.TriggerMode;
         var laserMouseChanged = newSettings.Laser.MouseButton != _settings.Laser.MouseButton;
         var penBefore = _settings.Pen;
@@ -506,15 +515,28 @@ public sealed class AppHost : IDisposable, IPenHost
         return new SettingsApplyResult(failures, SaveSettings());
     }
 
-    public SettingsSaveResult SaveSettings()
+    public SettingsSaveResult SaveSettings() => SaveSettingsCore(fromMemo: false);
+
+    /// <summary>
+    /// メモの操作（OFF・［×］・移動とリサイズの終了・文字サイズ）による保存（M20 の 3・4）。保存の失敗・復旧は既存のログと状態行の文言で知らせ、
+    /// 操作パネルは Memo の行と状態行だけを更新する（RefreshUi のパネルの Z 順の上げ直しを通さない。M19 D20、工程 F の R4）。
+    /// </summary>
+    private void SaveSettingsFromMemo() => SaveSettingsCore(fromMemo: true);
+
+    private SettingsSaveResult SaveSettingsCore(bool fromMemo)
     {
         _state.WriteTo(_settings);
         _panel?.CapturePlacement(_settings.ControlPanel);
+        if (_memo?.CapturePlacement() is { } memoPlacement) _settings.Memo.Window = memoPlacement; // M20 の 3
         var result = _store.TrySave(_settings);
         var previousError = _saveError;
         _saveError = result.Error;
         if (!result.Success) ErrorLog.Write(result.Error!);
-        if (_saveError != previousError) RefreshUi();
+        if (_saveError != previousError)
+        {
+            if (fromMemo) RefreshMemoUi();
+            else RefreshUi();
+        }
         return result;
     }
 
@@ -534,14 +556,47 @@ public sealed class AppHost : IDisposable, IPenHost
     /// </summary>
     public bool OfferRestart(Window owner, CultureInfo wanted)
     {
-        var message = UiLanguage.Get(nameof(Strings.RestartPrompt), wanted);
-        // 保存しない実行時の状態は再起動で OFF に戻ることを書き添える。
-        if (_state.KeyDisplayMode != KeyDisplayMode.Off || _state.MagnifierEnabled || _state.IsLaserActive
-            || _state.PenActive || _pen?.HasLines == true)
-            message += "\n\n" + UiLanguage.Get(nameof(Strings.RestartPromptStateReset), wanted);
-        var answer = MessageBox.Show(owner, message, "PresenterTools", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
-        return answer == MessageBoxResult.Yes && Restart(wanted);
+        // メモの本文の確認（V1.12.0。docs/design-1.12.0.md M10、M19 D26・D27）。終了の確認の表示中は再起動を確認しない。
+        var step = _exitGuard.RequestRestart(MemoLength);
+        if (step == MemoRestartStep.Ignore)
+        {
+            TestTrace.Write("exit-confirm", "skipped busy");
+            return false;
+        }
+        var approved = false;
+        try
+        {
+            var noteMemo = step == MemoRestartStep.ConfirmWithMemoNote;
+            var message = UiLanguage.Get(nameof(Strings.RestartPrompt), wanted);
+            // 保存しない実行時の状態は再起動で OFF に戻ることを書き添える。
+            if (_state.KeyDisplayMode != KeyDisplayMode.Off || _state.MagnifierEnabled || _state.IsLaserActive
+                || _state.PenActive || _pen?.HasLines == true)
+                message += "\n\n" + UiLanguage.Get(nameof(Strings.RestartPromptStateReset), wanted);
+            // 本文があれば消えることを書き添え、既定のボタンを［いいえ］にする（J18）。
+            if (noteMemo) message += "\n\n" + UiLanguage.Get(nameof(Strings.RestartPromptMemoLost), wanted);
+            var answer = MessageBox.Show(owner, message, "PresenterTools", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                noteMemo ? MessageBoxResult.No : MessageBoxResult.Yes);
+            if (answer != MessageBoxResult.Yes) return false;
+            // 新しいプロセスを起動する前に判定し直す。確認の間に本文を入力していたら、終了の確認を追加で出す。
+            if (MemoExitGuard.NeedsExitConfirmAfterRestart(noteMemo, MemoLength))
+            {
+                TestTrace.Write("restart-memo", "recheck");
+                var again = MessageBox.Show(owner, UiLanguage.Get(nameof(Strings.ExitMemoConfirm), wanted), "PresenterTools",
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                if (again != MessageBoxResult.Yes) return false; // 再起動をやめる（言語は次の起動で反映）
+            }
+            approved = Restart(wanted);
+            return approved;
+        }
+        finally
+        {
+            // ［いいえ］・再起動の開始の失敗・確認の例外では必ず旗を下ろす。承認して終了へ進んだ場合は下ろさない。
+            if (!approved) _exitGuard.Release();
+        }
     }
+
+    /// <summary>メモの本文の長さ（本文そのものは扱わない）。</summary>
+    private int MemoLength => _memo?.TextLength ?? 0;
 
     /// <summary>
     /// 新しいプロセスを --restart 付きで起動してから終了する。新しいプロセスは、このプロセスが
@@ -562,11 +617,51 @@ public sealed class AppHost : IDisposable, IPenHost
             return false;
         }
         ErrorLog.Write($"Restarting to change the display language: {_uiCulture.Name} -> {wanted.Name}");
-        Exit();
+        ExitConfirmed(); // 再起動の確認で済んでいるため、終了の確認を重ねない（M10）
         return true;
     }
 
+    /// <summary>
+    /// 操作パネル・トレイの［終了］。メモに本文があれば確認する（V1.12.0。docs/design-1.12.0.md M10、M19 D26）。
+    /// 確認の表示中の 2 つ目の終了・再起動の要求は無視する。
+    /// </summary>
     public void Exit()
+    {
+        if (IsExiting) return;
+        switch (_exitGuard.RequestExit(MemoLength))
+        {
+            case MemoExitStep.Ignore:
+                TestTrace.Write("exit-confirm", "skipped busy");
+                return;
+            case MemoExitStep.Proceed:
+                TestTrace.Write("exit-confirm", "skipped");
+                ExitConfirmed();
+                return;
+        }
+        var approved = false;
+        try
+        {
+            TestTrace.Write("exit-confirm", "shown");
+            // 所有者は見えていて最小化していないメモ、無ければ同じ条件の操作パネル、どちらも無ければ所有者なし。
+            Window? owner = _memo is { IsShownNormally: true } memo ? memo
+                : _panel is { IsVisible: true, WindowState: not WindowState.Minimized } panel ? panel
+                : null;
+            var answer = owner is null
+                ? MessageBox.Show(Strings.ExitMemoConfirm, "PresenterTools", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+                : MessageBox.Show(owner, Strings.ExitMemoConfirm, "PresenterTools", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            approved = answer == MessageBoxResult.Yes;
+            TestTrace.Write("exit-confirm", approved ? "yes" : "no");
+        }
+        finally
+        {
+            // ［いいえ］・確認の例外では旗を下ろす。［はい］はそのまま終了へ進む（確認の後の本文の状態にかかわらず）。
+            if (!approved) _exitGuard.Release();
+        }
+        if (approved) ExitConfirmed();
+    }
+
+    /// <summary>確定した終了（確認の後・確認が要らない場合・言語の変更による再起動）。</summary>
+    private void ExitConfirmed()
     {
         if (IsExiting) return;
         SaveSettings();
@@ -585,6 +680,13 @@ public sealed class AppHost : IDisposable, IPenHost
         _focusWorker = null;
         _keyModel.Clear();
         _settingsWindow?.Close();
+        // メモの窓は確定した終了で閉じて破棄する（本文はプロセスとともに消える。M10）。
+        if (_memo is { } memo)
+        {
+            _memo = null;
+            try { memo.CloseForGood(); }
+            catch (InvalidOperationException) { } // 閉じる途中など
+        }
         if (_pen?.IsActive == true) _pen.Deactivate("exit");
         _pen?.Dispose();           // 描線はプロセスとともに消える
         _pen = null;
@@ -636,11 +738,144 @@ public sealed class AppHost : IDisposable, IPenHost
             ? HotkeyBindings.Parse(_settings.Hotkeys).Values
             : Enumerable.Empty<Shortcut>();
         _keyModel.Options = KeyDisplayOptions.FromSettings(_settings.KeyDisplay, suppressed);
+        _memo?.ApplySettings(_settings.Memo);
     }
 
     private void OnStateChanged(object? sender, StateChangedEventArgs e)
     {
+        // メモの表示・ピンは ApplyState を通さない（Laser 中の ClearClicks などの既存の反映を走らせない。M3、M19 D20）。
+        if (e.Kind == StateChangeKind.Memo)
+        {
+            UpdateMemo();
+            return;
+        }
         if (!_batch) ApplyState(save: e.PersistSettings);
+    }
+
+    // ---- メモの窓（V1.12.0。docs/design-1.12.0.md M3・M6・M12・M13） ----
+
+    /// <summary>
+    /// 状態と窓の実際の状態（可視・最前面）を比べ、違うときだけ窓を操作する（他の機能の操作で置き直さない）。
+    /// 窓は最初の［ON］で作る。作成・再表示の失敗では状態を 1 回だけ OFF に戻し、操作パネルの状態行で知らせる。
+    /// 最小化中は ON のまま（窓は可視なので操作しない。J7）。
+    /// </summary>
+    private void UpdateMemo()
+    {
+        if (_memoUpdating || IsExiting)
+        {
+            RefreshMemoUi();
+            return;
+        }
+        _memoUpdating = true;
+        var hidden = false;
+        try
+        {
+            if (_state.MemoVisible)
+            {
+                if (_memo is null) CreateMemo();
+                else if (!_memo.IsVisible) ReshowMemo(_memo);
+                else if (_memo.IsPinned != _state.MemoPinned) _memo.ApplyPin(_state.MemoPinned);
+            }
+            else if (_memo is { IsVisible: true } shown)
+            {
+                shown.HideMemo();
+                hidden = true;
+            }
+            // 非表示の間のピンは次の表示で使う（ShowInactive に渡す）。
+        }
+        finally
+        {
+            _memoUpdating = false;
+        }
+        // OFF（［×］・Alt+F4 を含む）で位置・大きさを保存する（M20 の 3）。保存結果は下の RefreshMemoUi で状態行に出る（R4）。
+        if (hidden) SaveSettingsFromMemo();
+        RefreshMemoUi();
+    }
+
+    /// <summary>メモの窓の移動・大きさの変更が終わった（WM_EXITSIZEMOVE。M20 の 3）。位置・大きさを保存する。</summary>
+    internal void OnMemoPlacementChanged()
+    {
+        if (!IsExiting) SaveSettingsFromMemo();
+    }
+
+    /// <summary>メモの文字サイズを［＋］［−］で変えた（M20 の 4）。［文字サイズを記憶する］が ON のときだけ保存する。</summary>
+    internal void OnMemoFontChanged(double size)
+    {
+        if (IsExiting || !_settings.Memo.RememberFontSize) return;
+        _settings.Memo.FontSize = size;
+        SaveSettingsFromMemo();
+    }
+
+    private void CreateMemo()
+    {
+        MemoWindow? created = null;
+        try
+        {
+            MemoFault.ThrowIfCreate(); // Debug の試験用（create）
+            created = new MemoWindow(this, _settings.Memo);
+            created.ShowInactive(_state.MemoPinned);
+            _memo = created;
+            _memoNotice = null;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // 作りかけの窓を閉じて破棄する（Close の例外は捨てる）。ログには例外の型とメッセージだけ（本文は無い）。
+            if (created is not null)
+            {
+                try { created.CloseForGood(); }
+                catch (Exception) { }
+            }
+            ErrorLog.Write($"Memo: could not create the window. {ex.GetType().Name}: {ex.Message}");
+            TestTrace.Write("memo-fail", "create");
+            _memoNotice = Strings.StatusMemoShowFailed;
+            _state.SetMemo(false); // 反映中の旗で再入しない
+        }
+    }
+
+    private void ReshowMemo(MemoWindow memo)
+    {
+        try
+        {
+            memo.ShowInactive(_state.MemoPinned);
+            _memoNotice = null;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // 窓と本文は捨てずに残す。表示の途中（Show() の後）の例外なら隠してから OFF にする（M19 D20）。次の［ON］で再び試す。
+            try { memo.HideMemo(); }
+            catch (Exception) { }
+            ErrorLog.Write($"Memo: could not show the window. {ex.GetType().Name}: {ex.Message}");
+            TestTrace.Write("memo-fail", "show");
+            _memoNotice = Strings.StatusMemoShowFailed;
+            _state.SetMemo(false);
+        }
+    }
+
+    /// <summary>操作パネルの Memo の行と状態行だけを更新する（Z 順に触れない。M19 D20）。</summary>
+    private void RefreshMemoUi() => _panel?.RefreshMemo(_state.MemoVisible, _state.MemoPinned, BuildStatus());
+
+    /// <summary>メモの配置に使うモニターの一覧（M12）。</summary>
+    internal MonitorService? MonitorsForMemo => _monitors;
+
+    /// <summary>メモの初期の位置の対象の画面。操作パネルが見えていればそのモニター、無ければプライマリ（M12）。</summary>
+    internal MonitorInfo? MemoTargetMonitor()
+    {
+        if (_monitors is null) return null;
+        if (_panel is { IsVisible: true, WindowState: not WindowState.Minimized } panel && panel.Handle != IntPtr.Zero)
+            return _monitors.FromWindow(panel.Handle);
+        return _monitors.Primary;
+    }
+
+    /// <summary>
+    /// Memo の上に置く窓か（M6 の 2、M19 D17）。PresenterTools のクリック透過の窓（オーバーレイ・リング・押下中の印・拡大窓・
+    /// 画面の識別）とペンの入力面（いずれも <see cref="PinnedBoundsWindow"/>）、ペンのメニューの Popup、ペン中の操作パネル。
+    /// </summary>
+    internal bool IsAboveMemoWindow(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        if (System.Windows.Interop.HwndSource.FromHwnd(hwnd)?.RootVisual is PinnedBoundsWindow) return true;
+        if (_pen is { } pen && pen.MenuHandles.Contains(hwnd)) return true;
+        return _pen?.IsActive == true && _panel is { } p && p.Handle == hwnd;
     }
 
     private void ApplyState(bool save)
@@ -827,6 +1062,7 @@ public sealed class AppHost : IDisposable, IPenHost
         if (_hookError is not null) lines.Add("⚠ " + _hookError);
         if (_saveError is not null) lines.Add("⚠ " + _saveError);
         if (_penNotice is not null) lines.Add("ℹ " + _penNotice);
+        if (_memoNotice is not null) lines.Add("⚠ " + _memoNotice);
         if (_loadNotice is not null) lines.Add("ℹ " + _loadNotice);
         return lines.Count == 0 ? null : string.Join("\n", lines);
     }
@@ -1011,6 +1247,7 @@ public sealed class AppHost : IDisposable, IPenHost
         _pen?.Detach();
         _overlays.Rebuild();
         _panel?.EnsureOnScreen(_monitors.Monitors);
+        _memo?.OnDisplaysChanged(); // 表示中のメモを見える位置へ戻す（窓は作り直さない。M12）
         _pen?.OnDisplaysChanged("settings-changed", _monitors.Snapshot, _overlays);
         ClearPenGuideIfResolved(_monitors.Snapshot);
         ApplyState(save: false);

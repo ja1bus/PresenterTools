@@ -125,6 +125,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0" VerticalAlignment="Center" Margin="0,0,6,0">
@@ -178,14 +179,33 @@
             </StackPanel>
             <Button Grid.Row="6" Grid.Column="1" x:Name="KeyDisplayButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnKeyDisplayClick" />
 
-            <!-- Magnifier は一番下に置き、倍率・大きさの 1 行を続ける（docs/archive/design-1.9.0.md M4） -->
+            <!--
+              メモの窓（V1.12.0。docs/design-1.12.0.md M3、M20 の 1）。Key Display の次、Magnifier の前。［ON／OFF］とメモ専用の［📌］。
+              Master OFF でも薄くせず「(Master OFF)」も付けない（J14）。ショートカットは無い。Tab の順も Key Display の後に［ON／OFF］→［📌］。
+            -->
             <StackPanel Grid.Row="7" VerticalAlignment="Center" Margin="0,0,6,0">
+                <TextBlock Text="Memo" Style="{StaticResource RowLabel}" />
+            </StackPanel>
+            <Grid Grid.Row="7" Grid.Column="1" Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="MemoButton" Style="{StaticResource StateButton}" Click="OnMemoClick"
+                        ToolTip="{x:Static l:Strings.PanelMemoToolTip}" />
+                <ToggleButton Grid.Column="1" x:Name="MemoPinButton" Style="{StaticResource PinToggle}" Width="40" Margin="4,0,0,0"
+                              Content="📌" Click="OnMemoPinClick"
+                              ToolTip="{x:Static l:Strings.PanelMemoPinToolTip}" AutomationProperties.Name="{x:Static l:Strings.PanelMemoPinToolTip}" />
+            </Grid>
+
+            <!-- Magnifier は一番下に置き、倍率・大きさの 1 行を続ける（docs/archive/design-1.9.0.md M4） -->
+            <StackPanel Grid.Row="8" VerticalAlignment="Center" Margin="0,0,6,0">
                 <TextBlock Text="Magnifier" Style="{StaticResource RowLabel}" />
                 <TextBlock x:Name="MagnifierHint" Style="{StaticResource HintText}" />
             </StackPanel>
-            <Button Grid.Row="7" Grid.Column="1" x:Name="MagnifierButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnMagnifierClick" />
+            <Button Grid.Row="8" Grid.Column="1" x:Name="MagnifierButton" Style="{StaticResource StateButton}" Margin="0,2" Click="OnMagnifierClick" />
             <!-- 倍率・大きさの［−］［＋］。項目名と値の 2 列を使わず行の全体に左から並べる。大きさの寸法は出さない -->
-            <StackPanel Grid.Row="8" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="8,0,0,4">
+            <StackPanel Grid.Row="9" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="8,0,0,4">
                 <TextBlock Text="{x:Static l:Strings.PanelMagZoom}" Style="{StaticResource HintText}" Visibility="Visible"
                            VerticalAlignment="Center" Margin="0,0,6,0" />
                 <Button x:Name="ZoomOutButton" Style="{StaticResource SmallButton}" Width="28" MinWidth="28" Margin="0" Padding="0"

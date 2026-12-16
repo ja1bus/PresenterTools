@@ -102,6 +102,7 @@ public partial class SettingsWindow : Window
         SettingsSection.Magnifier => MagnifierTab,
         SettingsSection.KeyDisplay => KeyDisplayTab,
         SettingsSection.Pen => PenTab,
+        SettingsSection.Memo => MemoTab,
         _ => GeneralTab,
     };
 

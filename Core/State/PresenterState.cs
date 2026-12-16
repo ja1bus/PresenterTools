@@ -21,9 +21,19 @@ public enum LaserStatus
     Active,
 }
 
-public sealed class StateChangedEventArgs(bool persistSettings) : EventArgs
+/// <summary>状態の変更の種類（V1.12.0。docs/design-1.12.0.md M3）。</summary>
+public enum StateChangeKind
+{
+    /// <summary>既存の機能の状態（AppHost.ApplyState で反映する）。</summary>
+    General,
+    /// <summary>メモの表示・ピンだけ（ApplyState を通さず、メモの窓とパネルの Memo の行だけを更新する）。</summary>
+    Memo,
+}
+
+public sealed class StateChangedEventArgs(bool persistSettings, StateChangeKind kind = StateChangeKind.General) : EventArgs
 {
     public bool PersistSettings { get; } = persistSettings;
+    public StateChangeKind Kind { get; } = kind;
 }
 
 /// <summary>
@@ -41,6 +51,8 @@ public sealed class PresenterState
     private KeyDisplayMode _keyDisplayMode = KeyDisplayMode.Off;
     private LaserTrigger _laserTriggers;
     private bool _pen;
+    private bool _memoVisible;
+    private bool _memoPinned;
 
     /// <summary>いずれかの状態が変わったときに発生する。</summary>
     public event EventHandler<StateChangedEventArgs>? Changed;
@@ -63,6 +75,14 @@ public sealed class PresenterState
     /// <summary>画面ペンのモード（V1.7.0。保存しない・起動時 OFF。docs/archive/design-1.7.0.md D2）。</summary>
     public bool PenActive => _pen;
     public bool IsPenActive => _master && _pen;
+
+    /// <summary>
+    /// メモの窓の表示（V1.12.0。docs/design-1.12.0.md M3）。起動時 OFF・保存しない。Master とは独立（Master OFF でも使える。J14）。
+    /// </summary>
+    public bool MemoVisible => _memoVisible;
+
+    /// <summary>メモの窓だけの最前面（M6）。起動時 OFF・保存しない。非表示の間も切り替えられ、次の表示で使う。</summary>
+    public bool MemoPinned => _memoPinned;
 
     public LaserStatus LaserStatus => !IsLaserReady ? LaserStatus.Off : IsLaserActive ? LaserStatus.Active : LaserStatus.Ready;
 
@@ -190,6 +210,22 @@ public sealed class PresenterState
         ToggleLaserDrawing(LaserTrigger.Panel);
     }
 
+    /// <summary>メモの窓の表示・非表示（M3）。通知は種類 Memo・保存しない。</summary>
+    public void SetMemo(bool visible)
+    {
+        if (_memoVisible == visible) return;
+        _memoVisible = visible;
+        OnChanged(persistSettings: false, StateChangeKind.Memo);
+    }
+
+    /// <summary>メモの窓のピン（M6）。通知は種類 Memo・保存しない。</summary>
+    public void SetMemoPinned(bool pinned)
+    {
+        if (_memoPinned == pinned) return;
+        _memoPinned = pinned;
+        OnChanged(persistSettings: false, StateChangeKind.Memo);
+    }
+
     private void Set(ref bool field, bool value, bool persistSettings = true)
     {
         if (field == value) return;
@@ -197,5 +233,6 @@ public sealed class PresenterState
         OnChanged(persistSettings);
     }
 
-    private void OnChanged(bool persistSettings = true) => Changed?.Invoke(this, new StateChangedEventArgs(persistSettings));
+    private void OnChanged(bool persistSettings = true, StateChangeKind kind = StateChangeKind.General) =>
+        Changed?.Invoke(this, new StateChangedEventArgs(persistSettings, kind));
 }

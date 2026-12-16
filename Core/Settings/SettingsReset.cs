@@ -13,6 +13,8 @@ public enum SettingsSection
     KeyDisplay,
     /// <summary>画面ペン（V1.7.0）。画面では Laser の次のタブだが、値は既存の番号を変えないよう末尾。</summary>
     Pen,
+    /// <summary>メモ（V1.12.0。docs/design-1.12.0.md M9）。画面では Key Display の次のタブだが、値は既存の番号を変えないよう末尾。</summary>
+    Memo,
 }
 
 /// <summary>
@@ -58,6 +60,10 @@ public static class SettingsReset
                     TargetReselect = p.TargetReselect,
                 };
                 break;
+            case SettingsSection.Memo:
+                // 記憶した窓の位置・大きさと文字サイズは残す（操作パネルの位置と同じ。docs/design-1.12.0.md M20 の 3・4）。
+                s.Memo = KeepMemoState(new MemoSettings(), s.Memo);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(section));
         }
@@ -98,6 +104,9 @@ public static class SettingsReset
             case SettingsSection.Pen:
                 s.Pen = o.Pen;
                 break;
+            case SettingsSection.Memo:
+                s.Memo = KeepMemoState(o.Memo, s.Memo);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(section));
         }
@@ -114,6 +123,7 @@ public static class SettingsReset
         SettingsSection.Magnifier => [HotkeyAction.ToggleMagnifier],
         SettingsSection.KeyDisplay => [HotkeyAction.ToggleKeyDisplay],
         SettingsSection.Pen => [HotkeyAction.TogglePen, HotkeyAction.ClearPen],
+        SettingsSection.Memo => [], // メモにはショートカットが無い（M2）
         _ => throw new ArgumentOutOfRangeException(nameof(section)),
     };
 
@@ -121,7 +131,8 @@ public static class SettingsReset
     public static void ResetHotkeys(AppSettings s) => s.Hotkeys = new HotkeySettings();
 
     /// <summary>
-    /// すべての設定（ON/OFF・ショートカットを含む）を既定値に戻す。操作パネルの位置・サイズは残す。
+    /// すべての設定（ON/OFF・ショートカットを含む）を既定値に戻す。操作パネルの位置・サイズと、
+    /// メモの窓の位置・大きさ・記憶した文字サイズ（アプリが記憶する状態。M20 の 3・4）は残す。
     /// </summary>
     public static void ResetAll(AppSettings s)
     {
@@ -135,5 +146,14 @@ public static class SettingsReset
         s.Magnifier = d.Magnifier;
         s.KeyDisplay = d.KeyDisplay;
         s.Pen = d.Pen;
+        s.Memo = KeepMemoState(d.Memo, s.Memo);
+    }
+
+    /// <summary><paramref name="target"/> に <paramref name="state"/> の記憶した状態（窓の矩形・文字サイズ）を写して返す（M20）。</summary>
+    public static MemoSettings KeepMemoState(MemoSettings target, MemoSettings state)
+    {
+        target.FontSize = state.FontSize;
+        target.Window = state.Window?.Clone();
+        return target;
     }
 }

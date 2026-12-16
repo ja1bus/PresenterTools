@@ -380,4 +380,35 @@ File: {1}</value></data>
   <data name="PanelLaserDrawToolTip" xml:space="preserve"><value>Start or stop drawing (turns Laser ON if it is OFF)</value></data>
   <data name="PanelLaserDrawToolTipPen" xml:space="preserve"><value>Laser cannot be used while Pen is ON</value></data>
   <data name="SetLaserShowClicks" xml:space="preserve"><value>Show Click Effect while drawing</value></data>
+
+  <!-- メモの窓（Memo。docs/design-1.12.0.md M14） -->
+  <data name="MemoTitle" xml:space="preserve"><value>Memo - PresenterTools</value></data>
+  <data name="PanelMemoToolTip" xml:space="preserve"><value>Show or hide the Memo window. The text stays until you exit PresenterTools (it is not saved).</value></data>
+  <data name="PanelMemoPinToolTip" xml:space="preserve"><value>Keep Memo on top (separate from the panel's 📌 Always on top)</value></data>
+  <data name="MemoFontUpFormat" xml:space="preserve"><value>Larger text (now {0})</value></data>
+  <data name="MemoFontDownFormat" xml:space="preserve"><value>Smaller text (now {0})</value></data>
+  <data name="MemoFontResetFormat" xml:space="preserve"><value>Reset text size (now {0})</value></data>
+  <data name="MemoMoveToolTip" xml:space="preserve"><value>Move (drag)</value></data>
+  <data name="MemoCloseToolTip" xml:space="preserve"><value>Close (hide)</value></data>
+  <data name="MemoMenuCopy" xml:space="preserve"><value>Copy</value></data>
+  <data name="MemoMenuPaste" xml:space="preserve"><value>Paste</value></data>
+  <data name="MemoMenuSelectAll" xml:space="preserve"><value>Select All</value></data>
+  <data name="MemoMenuCopyAll" xml:space="preserve"><value>Copy All</value></data>
+  <data name="MemoMenuClearAll" xml:space="preserve"><value>Clear All</value></data>
+  <data name="MemoCopyFailed" xml:space="preserve"><value>Could not copy to the clipboard. Another app may be using it. Please try again.</value></data>
+  <data name="MemoPasteFailed" xml:space="preserve"><value>Could not paste from the clipboard. Please try again.</value></data>
+  <data name="MemoPasteTooLongFormat" xml:space="preserve"><value>The text was not pasted because Memo would exceed {0:N0} characters. Memo is unchanged.</value></data>
+  <data name="ExitMemoConfirm" xml:space="preserve"><value>The text in Memo is not saved. If you exit PresenterTools, it will be lost.
+
+Exit anyway?</value></data>
+  <data name="RestartPromptMemoLost" xml:space="preserve"><value>The text in Memo will also be lost (it is not saved).</value></data>
+  <data name="StatusMemoShowFailed" xml:space="preserve"><value>Could not show the Memo window.</value></data>
+  <data name="TabMemo" xml:space="preserve"><value>Memo</value></data>
+  <data name="SetMemoShowWhitespace" xml:space="preserve"><value>Show whitespace</value></data>
+  <data name="SetMemoShowWhitespaceNote" xml:space="preserve"><value>Shows spaces as ·, tabs as →, full-width spaces as □, and no-break spaces as ○. These marks are only displayed and are never added to the text or copied. Spaces at the end of a wrapped line are shown as » at the right edge.</value></data>
+  <data name="SetMemoShowWrapMarks" xml:space="preserve"><value>Mark wrapped lines</value></data>
+  <data name="SetMemoShowWrapMarksNote" xml:space="preserve"><value>Adds ↪ to the left of lines wrapped by the window width, so you can tell them from real line breaks.</value></data>
+  <data name="SetMemoRememberFontSize" xml:space="preserve"><value>Remember text size</value></data>
+  <data name="SetMemoRememberFontSizeNote" xml:space="preserve"><value>Keeps the text size you set with [+] [−] for the next start. When off, the memo starts at 22 each time.</value></data>
+  <data name="SetMemoNotSaved" xml:space="preserve"><value>Memo text is not saved. It is cleared when you exit PresenterTools.</value></data>
 </root>

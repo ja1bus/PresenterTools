@@ -181,10 +181,11 @@
 
             <!--
               メモの窓（V1.12.0。docs/design-1.12.0.md M3、M20 の 1）。Key Display の次、Magnifier の前。［ON／OFF］とメモ専用の［📌］。
-              Master OFF でも薄くせず「(Master OFF)」も付けない（J14）。ショートカットは無い。Tab の順も Key Display の後に［ON／OFF］→［📌］。
+              Master OFF でも薄くせず「(Master OFF)」も付けない（J14）。ショートカットの表記は V1.13.0 から。Tab の順も Key Display の後に［ON／OFF］→［📌］。
             -->
             <StackPanel Grid.Row="7" VerticalAlignment="Center" Margin="0,0,6,0">
                 <TextBlock Text="Memo" Style="{StaticResource RowLabel}" />
+                <TextBlock x:Name="MemoHint" Style="{StaticResource HintText}" />
             </StackPanel>
             <Grid Grid.Row="7" Grid.Column="1" Margin="0,2">
                 <Grid.ColumnDefinitions>

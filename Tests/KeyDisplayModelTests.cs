@@ -133,12 +133,12 @@ public sealed class KeyDisplayModelTests
     }
 
     [Fact]
-    public void FullText_TabIsChordAndDoesNotChangeText()
+    public void FullText_TabIsChordAndLeavesMarkInText()
     {
         var m = NewModel(KeyDisplayMode.FullText);
         Type(m, "ip a", T0);
         m.Process(Down(VirtualKeys.Tab, text: "\t"), T0);
-        Assert.Equal("ip a", m.DisplayText);
+        Assert.Equal("ip a⇥", m.DisplayText); // V1.13.0 で入力の途中の Tab を残すようにした
         Assert.Equal(["Tab"], m.ChordKeys);
     }
 

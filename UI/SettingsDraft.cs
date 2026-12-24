@@ -115,6 +115,7 @@ public sealed class HotkeyDraft
     public HotkeyEntry ToggleKeyDisplay => this[HotkeyAction.ToggleKeyDisplay];
     public HotkeyEntry TogglePen => this[HotkeyAction.TogglePen];
     public HotkeyEntry ClearPen => this[HotkeyAction.ClearPen];
+    public HotkeyEntry ToggleMemo => this[HotkeyAction.ToggleMemo];
 
     /// <summary>入力欄の値を指定の設定に置き換える（既定値に戻す操作用）。</summary>
     public void Load(HotkeySettings hotkeys)

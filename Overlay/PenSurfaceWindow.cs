@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using PresenterTools.Core.Geometry;
+using PresenterTools.Core.ScreenPen;
 using static PresenterTools.Interop.NativeMethods;
 
 namespace PresenterTools.Overlay;
@@ -13,8 +14,10 @@ public interface IPenSurfaceSink
 {
     bool IsMenuOpen { get; }
     bool CanBeginStroke { get; }
-    void BeginStroke(Point p);
+    void BeginStroke(Point p, PenShape shape);
     void AddPoint(Point p, bool inside);
+    /// <summary>描いている直線・四角の終点（書き込み先の中に収めた位置。V1.13.0）。</summary>
+    void MoveShape(Point end);
     /// <summary>描いている画を確定する（離した・キャプチャ喪失・非アクティブ化）。</summary>
     void EndStroke();
     void OpenMenu(Point p);
@@ -45,6 +48,10 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
 {
     private readonly IPenSurfaceSink _sink;
     private bool _drawing;
+    /// <summary>描いている画の種類（押した時点で決め、離すまで変えない。V1.13.0）。</summary>
+    private PenShape _shape;
+    /// <summary>届いた左ボタンの押下の時点の種類。その押下の処理で 1 回だけ使う。</summary>
+    private PenShape? _pressedShape;
     private bool _escDown;
     private bool _rightArmed;
     // 全消去のショートカットで描いている画を捨てた後、左ボタンを離すまでキャプチャを保つ（V1.11.0 C5。J3）。
@@ -150,6 +157,14 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
 
     protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // 種類は押下のメッセージが持つ修飾キー（押した時点の値）で決める。最初のクリックまで入力面は前面でなく、WPF の Keyboard.Modifiers は
+        // そのときのキーを反映しないことがある。処理した時点の値（GetAsyncKeyState）は、直後に離すとずれる（docs/design-1.13.0.md P1）。
+        // このフックは WPF の押下のイベントより先に呼ばれる。
+        if (msg == WM_LBUTTONDOWN)
+        {
+            var keys = wParam.ToInt64();
+            _pressedShape = PenShapes.FromModifiers((keys & MK_SHIFT) != 0, (keys & MK_CONTROL) != 0);
+        }
         if (msg == WM_MOUSEACTIVATE)
         {
             // アクティブになる直前の前面を、終了時に戻す候補として記録する（D4）。応答は既定（MA_ACTIVATE）のまま。
@@ -170,6 +185,8 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
     protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         e.Handled = true;
+        var shape = _pressedShape ?? PenShape.Freehand;
+        _pressedShape = null;
         if (_sink.IsMenuOpen || _drawing) return;
         if (_sink.IsEraser)
         {
@@ -183,7 +200,8 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
             return;
         }
         _drawing = true;
-        _sink.BeginStroke(e.GetPosition(this));
+        _shape = shape;
+        _sink.BeginStroke(e.GetPosition(this), shape);
     }
 
     protected override void OnPreviewMouseMove(MouseEventArgs e)
@@ -206,7 +224,8 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
             return;
         }
         var p = e.GetPosition(this);
-        _sink.AddPoint(p, Inside(p));
+        if (_shape != PenShape.Freehand) MoveShape(p);
+        else _sink.AddPoint(p, Inside(p));
     }
 
     protected override void OnPreviewMouseLeftButtonUp(MouseButtonEventArgs e)
@@ -222,7 +241,14 @@ public sealed class PenSurfaceWindow : PinnedBoundsWindow
             _sink.EraserReleased(this, e.GetPosition(this));
             return;
         }
+        if (_drawing && _shape != PenShape.Freehand) MoveShape(e.GetPosition(this)); // 離した位置を終点にしてから確定する
         FinishStroke();
+    }
+
+    private void MoveShape(Point p)
+    {
+        var end = PenShapes.Clamp(new PenPoint(p.X, p.Y), ActualWidth, ActualHeight);
+        _sink.MoveShape(new Point(end.X, end.Y));
     }
 
     protected override void OnPreviewMouseRightButtonDown(MouseButtonEventArgs e)

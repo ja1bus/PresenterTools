@@ -285,7 +285,8 @@ Restart PresenterTools now?</value></data>
   <!-- Key Display の ON/OFF と見本（V1.5.0） -->
   <data name="SetKeyEnable" xml:space="preserve"><value>Turn Key Display ON (shows everything you type)</value></data>
   <data name="SetKeySample" xml:space="preserve"><value>Sample</value></data>
-  <data name="KeySampleText" xml:space="preserve"><value>Sample</value></data>
+  <data name="SetKeyShowWhitespace" xml:space="preserve"><value>Show spaces</value></data>
+  <data name="KeySampleText" xml:space="preserve"><value>ip  -br</value></data>
   <!-- Laser の操作が未設定のときの案内（V1.5.0。SettingsWindow） -->
   <data name="SetLaserNoTrigger" xml:space="preserve"><value>To draw with a key or the mouse, set a Laser drawing shortcut or a mouse button. You can also draw with [Draw] on the control panel.</value></data>
   <!-- 設定の管理（エクスポート・インポート。V1.5.0。SettingsWindow） -->
@@ -328,6 +329,7 @@ File: {1}</value></data>
   <data name="TabPen" xml:space="preserve"><value>Pen</value></data>
   <data name="ActionTogglePen" xml:space="preserve"><value>Pen on/off</value></data>
   <data name="ActionClearPen" xml:space="preserve"><value>Clear pen lines</value></data>
+  <data name="ActionToggleMemo" xml:space="preserve"><value>Show/hide memo</value></data>
   <data name="ColorNamePen" xml:space="preserve"><value>Pen color</value></data>
   <data name="ValidationPenWidthOrder" xml:space="preserve"><value>• Set the pen widths so that Thin &lt; Medium &lt; Thick</value></data>
   <data name="SetPenTarget" xml:space="preserve"><value>Draw on</value></data>
@@ -348,7 +350,24 @@ File: {1}</value></data>
   <data name="SetPenStartWidth" xml:space="preserve"><value>Starting width</value></data>
   <data name="SetPenStartWidthToolTip" xml:space="preserve"><value>Used at startup and when you apply a change to this setting</value></data>
   <data name="SetPenPreview" xml:space="preserve"><value>Preview</value></data>
-  <data name="SetPenHelp" xml:space="preserve"><value>Drag on the selected display to draw. Right-click there to change the width, choose the highlighter or the eraser, switch the display you draw on, undo, or clear. End the pen with the same shortcut, the Pen button on the control panel, or Esc after clicking the display. While the pen is on, the mouse wheel, the middle button, and the taskbar on that display do not work. Lines are not saved and disappear when the app ends. The Clear pen lines shortcut also erases lines after you end the pen.</value></data>
+  <data name="SetPenGuideTitle" xml:space="preserve"><value>How to use</value></data>
+  <data name="SetPenGuideWhere" xml:space="preserve"><value>Drag and right-click on the display to draw on.</value></data>
+  <data name="SetPenGuideColAction" xml:space="preserve"><value>Action</value></data>
+  <data name="SetPenGuideColResult" xml:space="preserve"><value>What it does</value></data>
+  <data name="SetPenGuideDrag" xml:space="preserve"><value>Drag</value></data>
+  <data name="SetPenGuideDragText" xml:space="preserve"><value>Draws freehand</value></data>
+  <data name="SetPenGuideShift" xml:space="preserve"><value>Shift+drag</value></data>
+  <data name="SetPenGuideShiftText" xml:space="preserve"><value>Draws a line</value></data>
+  <data name="SetPenGuideCtrl" xml:space="preserve"><value>Ctrl+drag</value></data>
+  <data name="SetPenGuideCtrlText" xml:space="preserve"><value>Draws a rectangle</value></data>
+  <data name="SetPenGuideRightClick" xml:space="preserve"><value>Right-click</value></data>
+  <data name="SetPenGuideRightClickText" xml:space="preserve"><value>Width, highlighter, eraser, display to draw on, undo, clear</value></data>
+  <data name="SetPenGuideEnd" xml:space="preserve"><value>End</value></data>
+  <data name="SetPenGuideEndText" xml:space="preserve"><value>The same shortcut, the Pen button on the control panel, or Esc after clicking the display</value></data>
+  <data name="SetPenGuideNotes" xml:space="preserve"><value>Notes</value></data>
+  <data name="SetPenGuideNoteBlocked" xml:space="preserve"><value>While the pen is on, the mouse wheel, the middle button, and the taskbar on the display to draw on do not work.</value></data>
+  <data name="SetPenGuideNoteNotSaved" xml:space="preserve"><value>Lines are not saved and disappear when the app ends.</value></data>
+  <data name="SetPenGuideNoteClear" xml:space="preserve"><value>The Clear pen lines shortcut also erases lines after you end the pen.</value></data>
   <data name="PenMenuUndo" xml:space="preserve"><value>Undo</value></data>
   <data name="PenMenuClearAll" xml:space="preserve"><value>Clear all</value></data>
   <data name="PenMenuClearExit" xml:space="preserve"><value>Clear all and exit pen</value></data>

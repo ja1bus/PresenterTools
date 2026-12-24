@@ -570,19 +570,19 @@ public sealed class PenController : IPenSurfaceSink
 
     // ---- 入力面からの通知（D4） ----
 
-    public void BeginStroke(Point p)
+    public void BeginStroke(Point p, PenShape shape)
     {
         CloseMenu();
         bool begun;
         if (_tools.Tool == PenTool.Highlighter)
         {
             var (color, opacity) = PenHighlighter.Resolve(_settings.HighlighterColor);
-            begun = _drawing.BeginStroke(new PenPoint(p.X, p.Y), color, PenHighlighter.Width, PenTool.Highlighter, opacity);
+            begun = _drawing.BeginStroke(new PenPoint(p.X, p.Y), color, PenHighlighter.Width, PenTool.Highlighter, opacity, shape);
         }
         else
         {
             var color = ArgbColor.TryParse(_settings.Color, out var c) ? c : ArgbColor.FromRgb(0xFF, 0x20, 0x20);
-            begun = _drawing.BeginStroke(new PenPoint(p.X, p.Y), color, _settings.WidthOf(_tools.Width));
+            begun = _drawing.BeginStroke(new PenPoint(p.X, p.Y), color, _settings.WidthOf(_tools.Width), shape: shape);
         }
         if (!begun)
         {
@@ -602,6 +602,11 @@ public sealed class PenController : IPenSurfaceSink
         }
     }
 
+    public void MoveShape(Point end)
+    {
+        if (_drawing.MoveShape(new PenPoint(end.X, end.Y))) _layer.ScheduleCurrent();
+    }
+
     public void EndStroke()
     {
         var moves = _drawing.MovesReceived;
@@ -609,7 +614,8 @@ public sealed class PenController : IPenSurfaceSink
         var stroke = _drawing.EndStroke();
         if (stroke is null) return;
         if (hit) TestTrace.Write("pen-limit", $"{moves} {_drawing.TotalPoints}");
-        TestTrace.Write("pen-stroke", stroke.PointCount.ToString(CultureInfo.InvariantCulture) + (stroke.Kind == PenTool.Highlighter ? " highlighter" : " pen"));
+        TestTrace.Write("pen-stroke", stroke.PointCount.ToString(CultureInfo.InvariantCulture) + (stroke.Kind == PenTool.Highlighter ? " highlighter" : " pen")
+            + stroke.Shape switch { PenShape.Line => " line", PenShape.Rectangle => " rect", _ => "" });
         // 予約を無効にしてから同じ処理の中で確定した画と描いている画を描き直す（P3。二重の表示・抜けを作らない）。
         _layer.InvalidatePending();
         _layer.RenderCommitted();

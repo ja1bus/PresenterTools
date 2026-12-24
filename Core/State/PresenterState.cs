@@ -226,6 +226,18 @@ public sealed class PresenterState
         OnChanged(persistSettings: false, StateChangeKind.Memo);
     }
 
+    /// <summary>
+    /// メモを表示し、ピンを ON にする（V1.13.0 のショートカット）。両方を変えてから 1 回だけ通知する（背後の窓の重なり順だけが先に動く
+    /// 途中の状態を作らない）。変わったら true。
+    /// </summary>
+    public bool ShowMemoPinned()
+    {
+        if (_memoVisible && _memoPinned) return false;
+        _memoVisible = _memoPinned = true;
+        OnChanged(persistSettings: false, StateChangeKind.Memo);
+        return true;
+    }
+
     private void Set(ref bool field, bool value, bool persistSettings = true)
     {
         if (field == value) return;

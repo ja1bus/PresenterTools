@@ -16,8 +16,8 @@ public sealed class PenClearShortcutTests
     public void Clear_pen_is_appended_without_changing_existing_ids()
     {
         Assert.Equal(9, (int)HotkeyAction.ClearPen);
-        Assert.Equal(HotkeyAction.ClearPen, HotkeyActionNames.All[^1]);
-        Assert.Equal(10, HotkeyActionNames.All.Count);
+        Assert.Equal(HotkeyAction.ClearPen, HotkeyActionNames.All[9]); // V1.13.0 で ToggleMemo を後に追加（11 種。V113FeatureTests）
+        Assert.Equal(11, HotkeyActionNames.All.Count);
         // 既存の 9 操作の値（登録 ID は (int)action + 1）は変わらない。
         var expected = new[]
         {
@@ -31,12 +31,12 @@ public sealed class PenClearShortcutTests
 
     [Theory]
     [InlineData("en", "Clear pen lines", "The Clear pen lines shortcut also erases lines after you end the pen.")]
-    [InlineData("ja", "ペンの全消去", "「ペンの全消去」のショートカットでは、ペンを終了した後の線も消せます。")]
+    [InlineData("ja", "ペンの全消去", "ペンを終了した後の線は、「ペンの全消去」のショートカットで消せます。")]
     public void Display_name_and_pen_help_are_localized(string culture, string name, string helpTail)
     {
         using var _ = new UiCultureScope(culture);
         Assert.Equal(name, HotkeyActionNames.GetDisplayName(HotkeyAction.ClearPen));
-        Assert.EndsWith(helpTail, Strings.SetPenHelp);
+        Assert.Equal(helpTail, Strings.SetPenGuideNoteClear);
     }
 
     // ---- (b) 設定ファイル ----

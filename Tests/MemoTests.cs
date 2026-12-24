@@ -335,9 +335,9 @@ public sealed class MemoTests
     }
 
     [Fact]
-    public void Memo_tab_has_no_shortcuts_and_existing_section_values_do_not_change()
+    public void Memo_tab_has_its_shortcut_and_existing_section_values_do_not_change()
     {
-        Assert.Empty(SettingsReset.HotkeysOf(SettingsSection.Memo));
+        Assert.Equal([HotkeyAction.ToggleMemo], SettingsReset.HotkeysOf(SettingsSection.Memo)); // V1.13.0
         var expected = new[]
         {
             SettingsSection.General, SettingsSection.CursorHighlight, SettingsSection.ClickEffect, SettingsSection.Laser,

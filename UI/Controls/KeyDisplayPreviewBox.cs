@@ -9,7 +9,7 @@ namespace PresenterTools.UI.Controls;
 
 /// <summary>
 /// Settings の Key Display タブの見本（V1.5.0。SPEC §10.2）。オーバーレイと同じ <see cref="KeyDisplayView"/> に決まった文字を出し、
-/// 編集中の文字サイズ・文字色・背景色・背景の不透明度を確かめる。キー入力は読まない（Key Display を ON にしなくても使える）。
+/// 編集中の文字サイズ・文字色・背景色・背景の不透明度・空白の表示を確かめる。キー入力は読まない（Key Display を ON にしなくても使える）。
 /// 文字サイズは実寸で出す（大きくすると枠も高くなる）。表示位置・表示時間は見本では示さない。
 /// </summary>
 public sealed class KeyDisplayPreviewBox : Border
@@ -39,7 +39,7 @@ public sealed class KeyDisplayPreviewBox : Border
     public void ApplySettings(KeyDisplaySettings settings)
     {
         _view.ApplySettings(settings);
-        _view.Update(Strings.KeySampleText, SampleKeys, 1);
+        _view.Update(Strings.KeySampleText, committed: false, SampleKeys, 1);
     }
 
     private static Brush CreateBackdrop()

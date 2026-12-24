@@ -29,12 +29,18 @@ public sealed class KeyDisplayOptions
 /// </summary>
 public sealed class KeyDisplayModel
 {
-    private const string EnterMark = " ↵";
+    /// <summary>確定した行（Enter の後）の末尾に付ける印（前の空白は飾り）。</summary>
+    public const string EnterMark = " ↵";
+    /// <summary>入力の途中で押した Tab の印（V1.13.0）。内部の文字列に 1 文字として入れる。</summary>
+    public const char TabMark = '⇥';
     private const string Ellipsis = "…";
 
     private readonly System.Text.StringBuilder _text = new();
     private readonly HashSet<int> _suppressedDownKeys = [];
     private bool _committed;
+    // 行を区切った（Ctrl+C・Ctrl+U・↑・↓。V1.13.0）。本文は残し、次の文字で新しい行にする。↵ は付けない。本文に付く旗で、
+    // 本文と一緒に消す（キー名だけの時間切れでは消さない）。_committed と同時に真にならない。
+    private bool _lineEnded;
     private TimeSpan _textExpiresAt;
     private string[] _chordKeys = [];
     private int _chordCount;
@@ -50,22 +56,22 @@ public sealed class KeyDisplayModel
     public KeyDisplayMode Mode { get; private set; } = KeyDisplayMode.Off;
 
     /// <summary>表示する文字列（省略記号・Enter 記号を含む）。空なら表示しない。</summary>
-    public string DisplayText
+    public string DisplayText => IsCommitted ? DisplayBody + EnterMark : DisplayBody;
+
+    /// <summary>表示する本文（省略記号を含み、Enter 記号を含まない。V1.13.0）。</summary>
+    public string DisplayBody
     {
         get
         {
-            if (_text.Length == 0) return "";
             var max = Math.Max(1, Options.MaxTextLength);
-            string body;
-            if (_text.Length > max)
-            {
-                var start = TailStart(max);
-                body = Ellipsis + _text.ToString(start, _text.Length - start);
-            }
-            else body = _text.ToString();
-            return _committed ? body + EnterMark : body;
+            if (_text.Length <= max) return _text.ToString();
+            var start = TailStart(max);
+            return Ellipsis + _text.ToString(start, _text.Length - start);
         }
     }
+
+    /// <summary>Enter で確定した行か（Enter 記号を出す）。</summary>
+    public bool IsCommitted => _committed && _text.Length > 0;
 
     /// <summary>Chord のキー（例: ["Ctrl", "Shift", "T"]）。空なら表示しない。</summary>
     public IReadOnlyList<string> ChordKeys => _chordKeys;
@@ -101,8 +107,7 @@ public sealed class KeyDisplayModel
 
     public void Clear()
     {
-        _text.Clear();
-        _committed = false;
+        ClearText();
         _chordKeys = [];
         _chordCount = 0;
         _suppressedDownKeys.Clear();
@@ -114,8 +119,7 @@ public sealed class KeyDisplayModel
     /// </summary>
     public void ClearDisplay()
     {
-        _text.Clear();
-        _committed = false;
+        ClearText();
         _chordKeys = [];
         _chordCount = 0;
     }
@@ -156,6 +160,7 @@ public sealed class KeyDisplayModel
         if (!hasCommand)
         {
             if (vk == VirtualKeys.Back) return Backspace(now);
+            if (vk == VirtualKeys.Return && _lineEnded && input.Modifiers == KeyModifiers.None) ClearText(); // 前の本文に ↵ を付けず、単独の Enter にする
             if (vk == VirtualKeys.Return && _text.Length > 0 && !_committed && input.Modifiers == KeyModifiers.None)
             {
                 _committed = true;
@@ -169,8 +174,28 @@ public sealed class KeyDisplayModel
             }
         }
 
+        if (_text.Length > 0 && !_committed && !_lineEnded)
+        {
+            if (EndsLine(input)) _lineEnded = true;
+            else if (vk == VirtualKeys.Tab && input.Modifiers == KeyModifiers.None && _text[^1] != TabMark) AppendRaw(TabMark.ToString());
+        }
         ShowChord(input, now);
         return true;
+    }
+
+    /// <summary>入力中の行を区切るキー（V1.13.0）。Ctrl だけの C・U と、修飾なしの ↑・↓。</summary>
+    private static bool EndsLine(in KeyInput input) => input.Modifiers switch
+    {
+        KeyModifiers.Control => input.VirtualKey is 'C' or 'U',
+        KeyModifiers.None => input.VirtualKey is VirtualKeys.Up or VirtualKeys.Down,
+        _ => false,
+    };
+
+    private void ClearText()
+    {
+        _text.Clear();
+        _committed = false;
+        _lineEnded = false;
     }
 
     /// <summary>時間切れの表示を消す。表示が変わったら true。</summary>
@@ -185,8 +210,7 @@ public sealed class KeyDisplayModel
         }
         if (_text.Length > 0 && now >= _textExpiresAt)
         {
-            _text.Clear();
-            _committed = false;
+            ClearText();
             changed = true;
         }
         return changed;
@@ -194,11 +218,10 @@ public sealed class KeyDisplayModel
 
     private bool Backspace(TimeSpan now)
     {
-        if (_committed)
+        if (_committed || _lineEnded)
         {
-            // 確定済み（Enter 後）の行は新しい行の入力が始まったものとして消す。
-            _text.Clear();
-            _committed = false;
+            // 確定済み（Enter 後）・区切り済みの行は新しい行の入力が始まったものとして消す。
+            ClearText();
             return true;
         }
         if (_text.Length == 0) return false;
@@ -211,17 +234,18 @@ public sealed class KeyDisplayModel
 
     private bool Append(string text, TimeSpan now)
     {
-        if (_committed)
-        {
-            _text.Clear();
-            _committed = false;
-        }
+        if (_committed || _lineEnded) ClearText();
+        AppendRaw(text);
+        _textExpiresAt = now + Options.TextDuration;
+        return true;
+    }
+
+    private void AppendRaw(string text)
+    {
         _text.Append(text);
         // 無制限に伸びないよう、表示に必要な分（＋余裕）だけ残す。
         var keep = Math.Max(1, Options.MaxTextLength) * 2;
         if (_text.Length > keep) _text.Remove(0, TailStart(keep));
-        _textExpiresAt = now + Options.TextDuration;
-        return true;
     }
 
     /// <summary>

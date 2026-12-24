@@ -68,6 +68,8 @@ public sealed class HotkeySettings
     public string TogglePen { get; set; } = "";
     /// <summary>画面ペンの全消去（V1.11.0）。</summary>
     public string ClearPen { get; set; } = "";
+    /// <summary>メモの表示／非表示（V1.13.0）。</summary>
+    public string ToggleMemo { get; set; } = "";
     // V1.2 の改訂 3 で Key Display 即時 OFF（keyDisplayOff）を廃止した。古い設定ファイルの値は読み込み時に無視する。
 
     public string Get(HotkeyAction action) => action switch
@@ -82,6 +84,7 @@ public sealed class HotkeySettings
         HotkeyAction.ToggleKeyDisplay => ToggleKeyDisplay,
         HotkeyAction.TogglePen => TogglePen,
         HotkeyAction.ClearPen => ClearPen,
+        HotkeyAction.ToggleMemo => ToggleMemo,
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 
@@ -99,6 +102,7 @@ public sealed class HotkeySettings
             case HotkeyAction.ToggleKeyDisplay: ToggleKeyDisplay = value; break;
             case HotkeyAction.TogglePen: TogglePen = value; break;
             case HotkeyAction.ClearPen: ClearPen = value; break;
+            case HotkeyAction.ToggleMemo: ToggleMemo = value; break;
             default: throw new ArgumentOutOfRangeException(nameof(action));
         }
     }
@@ -175,6 +179,8 @@ public sealed class KeyDisplaySettings
     public double EnterHoldSeconds { get; set; } = 1.5;
     /// <summary>パスワード欄（UI Automation の IsPassword）で押したキーを表示しない（V1.6.0）。旧版の設定ファイルには無く、既定値 true になる。</summary>
     public bool HidePasswordInput { get; set; } = true;
+    /// <summary>入力した半角スペースを「·」で示す（V1.13.0）。旧版の設定ファイルには無く、既定値 false になる。</summary>
+    public bool ShowWhitespace { get; set; }
 }
 
 /// <summary>

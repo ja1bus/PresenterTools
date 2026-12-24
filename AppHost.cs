@@ -80,6 +80,8 @@ public sealed class AppHost : IDisposable, IPenHost
     private string? _memoNotice;
     /// <summary>終了・再起動の確認（終了と再起動で共通の確認中の旗。M10、M19 D26）。</summary>
     private readonly MemoExitGuard _exitGuard = new();
+    /// <summary>ショートカットで手前に出している（最小化・最大化からも戻す。操作パネルの［📌］では戻さない。V1.13.0）。</summary>
+    private bool _memoBringUp;
 
     public AppHost(Dispatcher dispatcher, CultureInfo windowsUiCulture)
     {
@@ -738,6 +740,7 @@ public sealed class AppHost : IDisposable, IPenHost
             ? HotkeyBindings.Parse(_settings.Hotkeys).Values
             : Enumerable.Empty<Shortcut>();
         _keyModel.Options = KeyDisplayOptions.FromSettings(_settings.KeyDisplay, suppressed);
+        if (!_keyModel.IsEmpty) RefreshKeyDisplay(); // 表示中の内容を新しい設定で描き直す（期限は変えない。V1.13.0）
         _memo?.ApplySettings(_settings.Memo);
     }
 
@@ -757,7 +760,7 @@ public sealed class AppHost : IDisposable, IPenHost
     /// <summary>
     /// 状態と窓の実際の状態（可視・最前面）を比べ、違うときだけ窓を操作する（他の機能の操作で置き直さない）。
     /// 窓は最初の［ON］で作る。作成・再表示の失敗では状態を 1 回だけ OFF に戻し、操作パネルの状態行で知らせる。
-    /// 最小化中は ON のまま（窓は可視なので操作しない。J7）。
+    /// 最小化中は ON のまま（窓は可視なので操作しない。J7）。ショートカット（<see cref="_memoBringUp"/>）では通常の大きさに戻す。
     /// </summary>
     private void UpdateMemo()
     {
@@ -774,6 +777,7 @@ public sealed class AppHost : IDisposable, IPenHost
             {
                 if (_memo is null) CreateMemo();
                 else if (!_memo.IsVisible) ReshowMemo(_memo);
+                else if (_memoBringUp) ReshowMemo(_memo);
                 else if (_memo.IsPinned != _state.MemoPinned) _memo.ApplyPin(_state.MemoPinned);
             }
             else if (_memo is { IsVisible: true } shown)
@@ -790,6 +794,35 @@ public sealed class AppHost : IDisposable, IPenHost
         // OFF（［×］・Alt+F4 を含む）で位置・大きさを保存する（M20 の 3）。保存結果は下の RefreshMemoUi で状態行に出る（R4）。
         if (hidden) SaveSettingsFromMemo();
         RefreshMemoUi();
+    }
+
+    /// <summary>
+    /// メモの表示／非表示のショートカット（V1.13.0。docs/design-1.13.0.md M3）。前面のアプリと入力先は変えない。
+    /// 終了・再起動の確認中と、メモが持ち主の警告の表示中は、その持ち主の窓を隠さないよう何もしない（J3・J16）。
+    /// </summary>
+    private void ToggleMemoByShortcut()
+    {
+        if (IsExiting || _memoUpdating || _exitGuard.IsConfirming || _memo?.IsShowingMessage == true)
+        {
+            TestTrace.Write("memo-key", "ignored");
+            return;
+        }
+        if (MemoShortcut.Decide(_state.MemoVisible, _state.MemoPinned, _memo?.IsMinimized == true) == MemoShortcutResult.Hide)
+        {
+            TestTrace.Write("memo-key", "hide");
+            _state.SetMemo(false);
+            return;
+        }
+        TestTrace.Write("memo-key", "show");
+        _memoBringUp = true;
+        try
+        {
+            if (!_state.ShowMemoPinned()) UpdateMemo(); // 両方 ON で最小化だけのときは通知が来ない
+        }
+        finally
+        {
+            _memoBringUp = false;
+        }
     }
 
     /// <summary>メモの窓の移動・大きさの変更が終わった（WM_EXITSIZEMOVE。M20 の 3）。位置・大きさを保存する。</summary>
@@ -836,7 +869,8 @@ public sealed class AppHost : IDisposable, IPenHost
     {
         try
         {
-            memo.ShowInactive(_state.MemoPinned);
+            if (memo.IsVisible) memo.BringUpInactive();
+            else memo.ShowInactive(_state.MemoPinned);
             _memoNotice = null;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -1111,6 +1145,9 @@ public sealed class AppHost : IDisposable, IPenHost
                 break;
             case HotkeyAction.ClearPen:
                 ClearPenLines();
+                break;
+            case HotkeyAction.ToggleMemo:
+                ToggleMemoByShortcut();
                 break;
         }
     }

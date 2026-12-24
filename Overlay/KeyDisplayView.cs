@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
+using PresenterTools.Core.KeyDisplay;
 using PresenterTools.Core.Models;
 
 namespace PresenterTools.Overlay;
@@ -10,6 +12,11 @@ namespace PresenterTools.Overlay;
 /// </summary>
 public sealed class KeyDisplayView : Border
 {
+    /// <summary>空白の印の濃さ（文字色のアルファに掛ける。メモの印と同じ）。</summary>
+    private const double SpaceOpacity = 0.35;
+    // 印の後の幅の無い区切りで、空白と同じ所で折り返せるようにする。
+    private const string SpaceMark = "\u00B7\u200B";
+
     private static readonly FontFamily Font = new("Consolas, Meiryo UI");
 
     private readonly TextBlock _text = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -17,6 +24,8 @@ public sealed class KeyDisplayView : Border
     private readonly TextBlock _count = new() { VerticalAlignment = VerticalAlignment.Center };
     private Brush _foreground = Brushes.White;
     private Brush _capBackground = Brushes.Transparent;
+    private Brush _spaceBrush = Brushes.Gray;
+    private bool _showWhitespace;
     private double _fontSize = 40;
     private string[] _shownKeys = [];
 
@@ -38,6 +47,8 @@ public sealed class KeyDisplayView : Border
         var fg = ArgbColor.TryParse(s.TextColor, out var t) ? t : new ArgbColor(255, 255, 255, 255);
         var bg = (ArgbColor.TryParse(s.BackgroundColor, out var b) ? b : new ArgbColor(255, 0, 0, 0)).WithOpacity(s.BackgroundOpacity);
         _foreground = Freeze(new SolidColorBrush(Color.FromArgb(fg.A, fg.R, fg.G, fg.B)));
+        _spaceBrush = Freeze(new SolidColorBrush(Color.FromArgb((byte)(fg.A * SpaceOpacity), fg.R, fg.G, fg.B)));
+        _showWhitespace = s.ShowWhitespace;
         _capBackground = Freeze(new SolidColorBrush(Color.FromArgb((byte)(fg.A * 0.18), fg.R, fg.G, fg.B)));
         Background = Freeze(new SolidColorBrush(Color.FromArgb(bg.A, bg.R, bg.G, bg.B)));
         Padding = new Thickness(_fontSize * 0.45, _fontSize * 0.25, _fontSize * 0.45, _fontSize * 0.25);
@@ -52,10 +63,12 @@ public sealed class KeyDisplayView : Border
         _shownKeys = []; // キーキャップを作り直す
     }
 
-    /// <summary>内容を差し替える。何も無ければ非表示。</summary>
-    public void Update(string text, IReadOnlyList<string> keys, int count)
+    /// <summary>内容を差し替える。何も無ければ非表示。<paramref name="committed"/> なら本文の後に ↵ を付ける。</summary>
+    public void Update(string body, bool committed, IReadOnlyList<string> keys, int count)
     {
-        _text.Text = text;
+        var text = committed ? body + KeyDisplayModel.EnterMark : body;
+        if (_showWhitespace && body.Contains(' ')) SetTextWithSpaces(body, committed);
+        else _text.Text = text;
         _text.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _text.Margin = text.Length > 0 && keys.Count > 0 ? new Thickness(0, 0, _fontSize * 0.5, 0) : default;
 
@@ -77,6 +90,23 @@ public sealed class KeyDisplayView : Border
         _count.Margin = new Thickness(_fontSize * 0.25, 0, 0, 0);
 
         Visibility = text.Length > 0 || keys.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>本文の半角スペースだけを薄い「·」にする（V1.13.0）。↵ の前の飾りの空白は置き換えない。</summary>
+    private void SetTextWithSpaces(string body, bool committed)
+    {
+        var inlines = _text.Inlines;
+        inlines.Clear();
+        for (var i = 0; i < body.Length;)
+        {
+            var isSpace = body[i] == ' ';
+            var start = i;
+            while (i < body.Length && body[i] == ' ' == isSpace) i++;
+            inlines.Add(isSpace
+                ? new Run(string.Concat(Enumerable.Repeat(SpaceMark, i - start))) { Foreground = _spaceBrush }
+                : new Run(body[start..i]));
+        }
+        if (committed) inlines.Add(new Run(KeyDisplayModel.EnterMark));
     }
 
     public void Hide()

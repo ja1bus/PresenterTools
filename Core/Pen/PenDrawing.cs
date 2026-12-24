@@ -13,8 +13,10 @@ public sealed class PenStroke
 {
     private readonly List<List<PenPoint>> _parts = [[]];
 
-    public PenStroke(ArgbColor color, double width, PenTool kind = PenTool.Pen, double opacity = 1.0)
+    public PenStroke(ArgbColor color, double width, PenTool kind = PenTool.Pen, double opacity = 1.0,
+        PenShape shape = PenShape.Freehand)
     {
+        Shape = shape;
         Color = color;
         Width = width;
         Kind = kind;
@@ -27,6 +29,8 @@ public sealed class PenStroke
     public PenTool Kind { get; }
     /// <summary>画全体に掛ける不透明度（蛍光マーカー。通常のペンは 1 で、色のアルファのまま描く）。</summary>
     public double Opacity { get; }
+    /// <summary>手書き・直線・四角（V1.13.0）。始めた時点で確定する。</summary>
+    public PenShape Shape { get; }
 
     /// <summary>確定時の外接矩形（点の座標。線幅は含まない）。確定前は空。</summary>
     public double MinX { get; private set; }
@@ -47,6 +51,17 @@ public sealed class PenStroke
     {
         _parts[^1].Add(p);
         PointCount++;
+    }
+
+    /// <summary>直線・四角の点を丸ごと置き換える（部分は 1 つのまま）。変わらなければ false。</summary>
+    internal bool Replace(PenPoint[] points)
+    {
+        var part = _parts[0];
+        if (part.SequenceEqual(points)) return false;
+        part.Clear();
+        part.AddRange(points);
+        PointCount = points.Length;
+        return true;
     }
 
     /// <summary>切れ目。次の点は新しい部分の始点になり、前の部分と結ばない。</summary>
@@ -183,11 +198,12 @@ public sealed class PenDrawing
     public bool CurrentHitLimit { get; private set; }
 
     /// <summary>画を始める。上限に達していれば始めず false。</summary>
-    public bool BeginStroke(PenPoint p, ArgbColor color, double width, PenTool kind = PenTool.Pen, double opacity = 1.0)
+    public bool BeginStroke(PenPoint p, ArgbColor color, double width, PenTool kind = PenTool.Pen, double opacity = 1.0,
+        PenShape shape = PenShape.Freehand)
     {
         if (Current is not null) EndStroke();
         if (IsAtLimit) return false;
-        Current = new PenStroke(color, width, kind, opacity);
+        Current = new PenStroke(color, width, kind, opacity, shape);
         MovesReceived = 0;
         CurrentHitLimit = false;
         _breakPending = false;
@@ -232,6 +248,20 @@ public sealed class PenDrawing
         }
         Current.Add(p);
         TotalPoints++;
+        return true;
+    }
+
+    /// <summary>
+    /// 描いている直線・四角の終点を変える（V1.13.0）。点を丸ごと置き換え、合計を直す。変わったら true（描き直しが要る）。
+    /// 上限は始めるときだけ調べるため、超過は最大 4 点（J17）。
+    /// </summary>
+    public bool MoveShape(PenPoint end)
+    {
+        if (Current is not { Shape: not PenShape.Freehand } stroke) return false;
+        MovesReceived++;
+        var before = stroke.PointCount;
+        if (!stroke.Replace(PenShapes.Points(stroke.Shape, stroke.Parts[0][0], end))) return false;
+        TotalPoints += stroke.PointCount - before;
         return true;
     }
 

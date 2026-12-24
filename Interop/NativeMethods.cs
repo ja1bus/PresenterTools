@@ -39,6 +39,8 @@ internal static class NativeMethods
     public const int WM_MOUSEMOVE = 0x0200;
     public const int WM_LBUTTONDOWN = 0x0201;
     public const int WM_LBUTTONUP = 0x0202;
+    public const int MK_SHIFT = 0x0004;
+    public const int MK_CONTROL = 0x0008;
     public const int WM_RBUTTONDOWN = 0x0204;
     public const int WM_RBUTTONUP = 0x0205;
     public const int WM_XBUTTONDOWN = 0x020B;

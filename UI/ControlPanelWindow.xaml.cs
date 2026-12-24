@@ -44,6 +44,7 @@ public partial class ControlPanelWindow : Window
         HotkeyAction.TogglePen,
         HotkeyAction.ToggleMagnifier,
         HotkeyAction.ToggleKeyDisplay,
+        HotkeyAction.ToggleMemo,
     ];
 
     private readonly AppHost _host;
@@ -211,6 +212,7 @@ public partial class ControlPanelWindow : Window
         SetHint(PenHint, hints, isFailed, HotkeyAction.TogglePen);
         SetHint(MagnifierHint, hints, isFailed, HotkeyAction.ToggleMagnifier);
         SetHint(KeyDisplayHint, hints, isFailed, HotkeyAction.ToggleKeyDisplay);
+        SetHint(MemoHint, hints, isFailed, HotkeyAction.ToggleMemo);
 
         var shortcut = Strings.PanelShortcut;
         MasterButton.ToolTip = Tip(Strings.PanelMasterToolTip, (shortcut, HotkeyAction.ToggleMaster));
@@ -224,6 +226,7 @@ public partial class ControlPanelWindow : Window
             (shortcut, HotkeyAction.TogglePen));
         MagnifierButton.ToolTip = Tip(Strings.PanelMagnifierToolTip, (shortcut, HotkeyAction.ToggleMagnifier));
         KeyDisplayButton.ToolTip = Tip(Strings.PanelKeyDisplayToolTip, (shortcut, HotkeyAction.ToggleKeyDisplay));
+        MemoButton.ToolTip = Tip(Strings.PanelMemoToolTip, (shortcut, HotkeyAction.ToggleMemo));
     }
 
     /// <summary>

@@ -270,7 +270,7 @@ public sealed class OverlayManager : IDisposable
             host.KeyDisplay.Hide();
             return;
         }
-        host.KeyDisplay.Update(model.DisplayText, model.ChordKeys, model.ChordCount);
+        host.KeyDisplay.Update(model.DisplayBody, model.IsCommitted, model.ChordKeys, model.ChordCount);
     }
 
     public void HideKeyDisplay()

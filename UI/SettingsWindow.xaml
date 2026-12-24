@@ -35,6 +35,19 @@
             <Setter Property="Foreground" Value="#555" />
             <Setter Property="FontSize" Value="12" />
         </Style>
+        <!-- 「使い方」の表（ペンのタブ） -->
+        <Style x:Key="GuideText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="GuideAction" TargetType="TextBlock" BasedOn="{StaticResource GuideText}">
+            <Setter Property="Margin" Value="0,4,20,0" />
+        </Style>
+        <Style x:Key="GuideHead" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#555" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
         <Style TargetType="Slider">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="IsSnapToTickEnabled" Value="True" />
@@ -409,7 +422,57 @@
                         <c:ColorField Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" x:Name="PenHighlighterColor" Color="{Binding Settings.Pen.HighlighterColor}" ToolTip="{x:Static l:Strings.SetPenHighlighterColorToolTip}" />
                         <TextBlock Grid.Row="8" Text="{x:Static l:Strings.SetPenPreview}" Style="{StaticResource Label}" VerticalAlignment="Top" />
                         <c:PenPreviewBox Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" x:Name="PenPreview" Height="120" Margin="0,6" />
-                        <TextBlock Grid.Row="9" Grid.ColumnSpan="3" Style="{StaticResource Help}" Text="{x:Static l:Strings.SetPenHelp}" />
+                        <!-- 使い方（操作とできることの表・注意。V1.13.0 の試作確認で 1 段落の説明から変更） -->
+                        <GroupBox Grid.Row="9" Grid.ColumnSpan="3" Margin="0,8,0,4" Header="{x:Static l:Strings.SetPenGuideTitle}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,0,0,6" Text="{x:Static l:Strings.SetPenGuideWhere}" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Style="{StaticResource GuideHead}" Text="{x:Static l:Strings.SetPenGuideColAction}" />
+                                    <TextBlock Grid.Column="1" Style="{StaticResource GuideHead}" Text="{x:Static l:Strings.SetPenGuideColResult}" />
+                                    <TextBlock Grid.Row="1" Style="{StaticResource GuideAction}" Text="{x:Static l:Strings.SetPenGuideDrag}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource GuideText}" Text="{x:Static l:Strings.SetPenGuideDragText}" />
+                                    <TextBlock Grid.Row="2" Style="{StaticResource GuideAction}" Text="{x:Static l:Strings.SetPenGuideShift}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource GuideText}" Text="{x:Static l:Strings.SetPenGuideShiftText}" />
+                                    <TextBlock Grid.Row="3" Style="{StaticResource GuideAction}" Text="{x:Static l:Strings.SetPenGuideCtrl}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource GuideText}" Text="{x:Static l:Strings.SetPenGuideCtrlText}" />
+                                    <TextBlock Grid.Row="4" Style="{StaticResource GuideAction}" Text="{x:Static l:Strings.SetPenGuideRightClick}" />
+                                    <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource GuideText}" Text="{x:Static l:Strings.SetPenGuideRightClickText}" />
+                                    <TextBlock Grid.Row="5" Style="{StaticResource GuideAction}" Text="{x:Static l:Strings.SetPenGuideEnd}" />
+                                    <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource GuideText}" Text="{x:Static l:Strings.SetPenGuideEndText}" />
+                                </Grid>
+                                <TextBlock Style="{StaticResource GuideHead}" Margin="0,12,0,0" Text="{x:Static l:Strings.SetPenGuideNotes}" />
+                                <BulletDecorator Margin="0,3,0,0">
+                                    <BulletDecorator.Bullet>
+                                        <Ellipse Width="4" Height="4" Fill="#555" />
+                                    </BulletDecorator.Bullet>
+                                    <TextBlock Style="{StaticResource GuideText}" Margin="8,0,0,0" Text="{x:Static l:Strings.SetPenGuideNoteBlocked}" />
+                                </BulletDecorator>
+                                <BulletDecorator Margin="0,3,0,0">
+                                    <BulletDecorator.Bullet>
+                                        <Ellipse Width="4" Height="4" Fill="#555" />
+                                    </BulletDecorator.Bullet>
+                                    <TextBlock Style="{StaticResource GuideText}" Margin="8,0,0,0" Text="{x:Static l:Strings.SetPenGuideNoteNotSaved}" />
+                                </BulletDecorator>
+                                <BulletDecorator Margin="0,3,0,0">
+                                    <BulletDecorator.Bullet>
+                                        <Ellipse Width="4" Height="4" Fill="#555" />
+                                    </BulletDecorator.Bullet>
+                                    <TextBlock Style="{StaticResource GuideText}" Margin="8,0,0,0" Text="{x:Static l:Strings.SetPenGuideNoteClear}" />
+                                </BulletDecorator>
+                            </StackPanel>
+                        </GroupBox>
                     </Grid>
                 </ScrollViewer>
                 </DockPanel>
@@ -496,6 +559,10 @@
                                 <TextBlock TextWrapping="Wrap" Text="{x:Static l:Strings.SetKeyHidePassword}" />
                             </CheckBox>
                             <TextBlock Style="{StaticResource Help}" Margin="20,0,0,4" Text="{x:Static l:Strings.SetKeyHidePasswordNote}" />
+                            <!-- 半角スペースを「·」で示す（V1.13.0）。下の見本ですぐ確かめられる -->
+                            <CheckBox x:Name="KeyShowWhitespace" IsChecked="{Binding Settings.KeyDisplay.ShowWhitespace}">
+                                <TextBlock TextWrapping="Wrap" Text="{x:Static l:Strings.SetKeyShowWhitespace}" />
+                            </CheckBox>
                         </StackPanel>
                         <!-- 見本（V1.5.0）。決まった文字で文字サイズ・色・背景を確かめる。キー入力は読まない（ON にしなくても使える） -->
                         <TextBlock Grid.Row="3" Text="{x:Static l:Strings.SetKeySample}" Style="{StaticResource Label}" VerticalAlignment="Top" />
@@ -535,7 +602,7 @@
             </TabItem>
 
             <!--
-              メモ（V1.12.0。docs/design-1.12.0.md M9）。印の表示だけを設定する。ON/OFF は操作パネルの Memo の行で行い、
+              メモ（V1.12.0。docs/design-1.12.0.md M9）。印の表示とショートカット（V1.13.0）を設定する。ON/OFF は操作パネルの Memo の行で行い、
               General の ON/OFF 欄には置かない（J14）。確定（［適用］／［OK］）で表示中のメモの印だけを描き直す。
             -->
             <TabItem Header="{x:Static l:Strings.TabMemo}" x:Name="MemoTab">
@@ -560,6 +627,7 @@
                         </CheckBox>
                         <TextBlock Style="{StaticResource Help}" Margin="20,0,0,8" Text="{x:Static l:Strings.SetMemoRememberFontSizeNote}" />
                         <TextBlock Style="{StaticResource Help}" Text="{x:Static l:Strings.SetMemoNotSaved}" />
+                        <ContentControl Margin="0,8,0,0" Content="{Binding Hotkeys.ToggleMemo}" ContentTemplate="{StaticResource HotkeyRow}" />
                     </StackPanel>
                 </ScrollViewer>
                 </DockPanel>

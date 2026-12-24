@@ -123,7 +123,7 @@ public static class SettingsReset
         SettingsSection.Magnifier => [HotkeyAction.ToggleMagnifier],
         SettingsSection.KeyDisplay => [HotkeyAction.ToggleKeyDisplay],
         SettingsSection.Pen => [HotkeyAction.TogglePen, HotkeyAction.ClearPen],
-        SettingsSection.Memo => [], // メモにはショートカットが無い（M2）
+        SettingsSection.Memo => [HotkeyAction.ToggleMemo],
         _ => throw new ArgumentOutOfRangeException(nameof(section)),
     };
 

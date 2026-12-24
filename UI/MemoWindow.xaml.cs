@@ -123,6 +123,19 @@ public partial class MemoWindow : Window
     /// <summary>見えていて最小化していない（終了の確認の所有者に使う。M10）。</summary>
     public bool IsShownNormally => IsVisible && WindowState != WindowState.Minimized;
 
+    /// <summary>最小化している。</summary>
+    public bool IsMinimized => _hwnd != IntPtr.Zero && IsIconic(_hwnd);
+
+    /// <summary>この窓が持ち主の警告を出している（その間はショートカットで隠さない。V1.13.0 J16）。</summary>
+    public bool IsShowingMessage { get; private set; }
+
+    private void ShowMessage(string text, MessageBoxImage image)
+    {
+        IsShowingMessage = true;
+        try { MessageBox.Show(this, text, "PresenterTools", MessageBoxButton.OK, image); }
+        finally { IsShowingMessage = false; }
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -193,36 +206,77 @@ public partial class MemoWindow : Window
         var before = GetForegroundWindow();
         _hwnd = new WindowInteropHelper(this).EnsureHandle();
         var firstShow = !_placed;
-        var wasIconic = IsIconic(_hwnd);
-        if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
-        RectInt? desired = wasIconic ? null : ComputePlacement();
-        if (desired is { } d) AutoMove(d);
+        RectInt? desired = null;
+        try
+        {
+            var wasIconic = IsIconic(_hwnd);
+            if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
+            desired = wasIconic ? null : ComputePlacement();
+            if (desired is { } d) AutoMove(d);
 
-        ShowActivated = false;
-        Show();
-        if (!firstShow) MemoFault.ThrowIfShowOnce(); // Debug の試験用（show-once）。Show() の後に例外
+            ShowActivated = false;
+            Show();
+            if (!firstShow) MemoFault.ThrowIfShowOnce(); // Debug の試験用（show-once）。Show() の後に例外
 
-        // 隠したときに最小化・最大化のままだった窓が、その状態で出た場合は通常の大きさへ（非アクティブのまま）。工程 D の GUI 試験（T-02 (7)(8)）で確認する。
-        if (IsIconic(_hwnd) || IsZoomed(_hwnd)) ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
-        _placed = true;
-        // 拡大率の違う画面へ置いた場合、WPF の DPI の処理で大きさが変わることがある。実際の矩形を読んで違うときだけ合わせる（D21）。
-        if (desired is { } want) FixRectIfMoved(want);
-        else EnsureVisibleNow();
+            // 隠したときに最小化・最大化のままだった窓が、その状態で出た場合は通常の大きさへ（非アクティブのまま）。工程 D の GUI 試験（T-02 (7)(8)）で確認する。
+            if (IsIconic(_hwnd) || IsZoomed(_hwnd)) ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
+            _placed = true;
+            // 拡大率の違う画面へ置いた場合、WPF の DPI の処理で大きさが変わることがある。実際の矩形を読んで違うときだけ合わせる（D21）。
+            if (desired is { } want) FixRectIfMoved(want);
+            else EnsureVisibleNow();
+        }
+        finally
+        {
+            // 拡大率の違う画面への初回の表示などで WPF がアクティブにした場合は、記録した前面へ戻す（PenController.StartSurface と同じ考え方）。
+            // 途中で失敗したときも、呼び出し側が隠す前に戻す（1.13.0 のコードレビュー R2）。
+            var result = ReturnForeground(before);
+            TestTrace.Write("memo-show", result);
+        }
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
             if (_discarded || !IsVisible) return;
             if (desired is { } again) FixRectIfMoved(again);
         });
 
-        // 拡大率の違う画面への初回の表示などで WPF がアクティブにした場合は、記録した前面へ戻す（PenController.StartSurface と同じ考え方）。
-        var now = GetForegroundWindow();
-        if (now == _hwnd && before != IntPtr.Zero && before != _hwnd && IsWindowVisible(before))
-            TestTrace.Write("memo-show", SetForegroundWindow(before) ? "returned" : "refused");
-        else TestTrace.Write("memo-show", "none");
-
         ApplyPin(pinned);
         RememberNormalRect();
         ScheduleMarks();
+    }
+
+    /// <summary>
+    /// 表示・復元・配置の間にメモが前面になっていたら、記録しておいた窓へ戻す。前面が第三の窓へ移っていれば何もしない。
+    /// 戻す呼び出しを TestTrace.Write の引数に置かないこと（Release では引数の評価ごと消える。1.13.0 のコードレビュー R2）。
+    /// </summary>
+    private string ReturnForeground(IntPtr before)
+    {
+        if (before == IntPtr.Zero || before == _hwnd || GetForegroundWindow() != _hwnd || !IsWindowVisible(before)) return "none";
+        return SetForegroundWindow(before) ? "returned" : "refused";
+    }
+
+    /// <summary>
+    /// 表示中の窓を、前面を変えずに手前へ出す（V1.13.0 のショートカット。docs/design-1.13.0.md M4）。最小化・最大化なら通常の大きさへ戻す。
+    /// 最大化してから最小化した窓は、1 回目で最大化に戻ることがあるので 2 回まで試す。戻らなければ例外（呼び出し側で隠して OFF にする）。
+    /// </summary>
+    public void BringUpInactive()
+    {
+        if (IsIconic(_hwnd) || IsZoomed(_hwnd))
+        {
+            var before = GetForegroundWindow();
+            try
+            {
+                for (var i = 0; i < 2 && (IsIconic(_hwnd) || IsZoomed(_hwnd)); i++) ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
+                MemoFault.ThrowIfRestoreOnce(); // Debug の試験用（restore-once）
+                if (IsIconic(_hwnd) || IsZoomed(_hwnd) || WindowState != WindowState.Normal)
+                    throw new InvalidOperationException("The window did not return to the normal size.");
+                EnsureVisibleNow();
+            }
+            finally
+            {
+                var result = ReturnForeground(before); // 復元に失敗したときも、隠す前に戻す
+                TestTrace.Write("memo-restore", result);
+            }
+        }
+        ApplyPin(true); // 同じ値でも重なり順を直す
     }
 
     /// <summary>隠す（［OFF］・［×］・Alt+F4。M3）。本文・選択・Undo は保つ。</summary>
@@ -373,8 +427,8 @@ public partial class MemoWindow : Window
     {
         var before = GetForegroundWindow();
         SetWindowPos(_hwnd, IntPtr.Zero, rect.Left, rect.Top, rect.Width, rect.Height, SWP_NOZORDER | SWP_NOACTIVATE);
-        if (GetForegroundWindow() == _hwnd && before != IntPtr.Zero && before != _hwnd && IsWindowVisible(before))
-            TestTrace.Write("memo-autoplace", SetForegroundWindow(before) ? "returned" : "refused");
+        var result = ReturnForeground(before);
+        if (result != "none") TestTrace.Write("memo-autoplace", result);
     }
 
     private void RememberNormalRect()
@@ -643,7 +697,7 @@ public partial class MemoWindow : Window
         }
         ErrorLog.Write($"Memo: {operation} to the clipboard failed. {MemoClipboard.Describe(error)}");
         TestTrace.Write("memo-copy", "failed " + text.Length.ToString(CultureInfo.InvariantCulture));
-        MessageBox.Show(this, Strings.MemoCopyFailed, "PresenterTools", MessageBoxButton.OK, MessageBoxImage.Warning);
+        ShowMessage(Strings.MemoCopyFailed, MessageBoxImage.Warning);
         return false;
     }
 
@@ -661,15 +715,14 @@ public partial class MemoWindow : Window
             case MemoClipboardRead.Failed:
                 ErrorLog.Write($"Memo: paste from the clipboard failed. {MemoClipboard.Describe(error)}");
                 TestTrace.Write("memo-paste", "failed 0");
-                MessageBox.Show(this, Strings.MemoPasteFailed, "PresenterTools", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ShowMessage(Strings.MemoPasteFailed, MessageBoxImage.Warning);
                 return;
         }
         var length = text.Length.ToString(CultureInfo.InvariantCulture);
         if (!MemoText.CanPaste(Body.Text.Length, Body.SelectionLength, text.Length))
         {
             TestTrace.Write("memo-paste", "rejected " + length);
-            MessageBox.Show(this, string.Format(CultureInfo.CurrentCulture, Strings.MemoPasteTooLongFormat, MemoText.MaxLength),
-                "PresenterTools", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowMessage(string.Format(CultureInfo.CurrentCulture, Strings.MemoPasteTooLongFormat, MemoText.MaxLength), MessageBoxImage.Information);
             return;
         }
         Body.BeginChange();
